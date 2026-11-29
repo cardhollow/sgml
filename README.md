@@ -1,4 +1,4 @@
-# SGML Viewer — Version 13.3
+# SGML Viewer — Version 13.4
 
 A browser-based viewer and editor for Study Guide Markup Language (SGML) documents. The app is organized into a separate HTML entry point, stylesheet, and small groups of JavaScript files.
 
@@ -9,6 +9,12 @@ A browser-based viewer and editor for Study Guide Markup Language (SGML) documen
 - Open the viewer once while online before expecting it to work offline for the first time. A browser cannot cache resources that it has never downloaded.
 - Resource updates use a shared cache and migrate the previous viewer cache before replacing old entries. A resource that cannot be downloaded does not erase its previously cached copy.
 - Offline fallback covers the viewer and its same-origin resources. Importing a new remote SGML URL or a Google Drive file still requires a network connection, unless the content was already imported and saved in this browser.
+
+## v13.4 changes
+
+- **Labels:** `crt` accepts `label "text"` (middle of the line), `start "A"` / `end "B"` (ends), and `showPoint` (prints the (x, y) of the ends, or `showPoint start` / `showPoint end`). `pt` and `circ` accept `label "text"` and `showPoint`.
+- **More line options:** `showLength`, `showSlope` and `arrow`. Circles add `showRadius` and `fill`; functions accept `label "text"`.
+- **Interactive graphs:** tap or click a point, line, circle or curve to highlight it and see its details (coordinates, length, slope, midpoint, radius, circumference, area, or y at x). `interactive="false"` turns it off.
 
 ## v13.3 changes
 

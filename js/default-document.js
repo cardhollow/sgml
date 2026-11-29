@@ -327,24 +327,24 @@ OK
 
 ### Graph (drag to pan, pinch or double-tap to zoom)
 
-\`<graph>\` draws a pannable, pinch-zoomable plane. Put one or more layers inside it: \`<linegraph>\`, \`<fngraph>\` and \`<scatter>\` accept the same commands, so mix them freely. Colors are hex values, \`line broken\` makes a dashed line, and \`//\` starts a comment. Use the + / − / fit buttons, or hold Ctrl and scroll on a computer.
+\`<graph>\` draws a pannable, pinch-zoomable plane. Put one or more layers inside it: \`<linegraph>\`, \`<fngraph>\` and \`<scatter>\` accept the same commands, so mix them freely. Colors are hex values, \`line broken\` makes a dashed line, and \`//\` starts a comment. Use the + / − / fit buttons, or hold Ctrl and scroll on a computer. **Tap or click** a point, line, circle or curve to highlight it and see its coordinates, length, slope, or radius.
 
 | Command | Meaning |
 |---|---|
-| \`crt x1 y1 to x2 y2 [col #hex] [line broken]\` | Line segment |
-| \`pt x y [label text] [col #hex]\` | Labelled point |
-| \`fn sin(x) [col #hex] [line broken]\` | Function of x (\`^\`, sin, cos, tan, sqrt, abs, log, exp, pi, e...) |
-| \`circ x y r [col #hex]\` | Circle |
+| \`crt x1 y1 to x2 y2 [options]\` | Line segment. Options: \`col #hex\`, \`line broken\`, \`w 4\`, \`label "text"\` (at the middle), \`start "A"\` / \`end "B"\` (names at the ends), \`showPoint\` (prints the (x, y) of both ends; add \`start\` or \`end\` for one), \`showLength\`, \`showSlope\`, \`arrow\` |
+| \`pt x y [label "text"] [showPoint] [col #hex]\` | Point; \`showPoint\` adds its (x, y) |
+| \`fn sin(x) [col #hex] [line broken] [label "text"]\` | Function of x (\`^\`, sin, cos, tan, sqrt, abs, log, exp, pi, e...) |
+| \`circ x y r [col #hex] [label "text"] [showPoint] [showRadius] [fill]\` | Circle |
 | \`txt x y text\` | Text label |
 | \`view x1 y1 to x2 y2\` | Starting window |
 | \`grid off\` / \`axes off\` | Hide the grid or axes |
 
 <graph title="Line graph" height="340">
 <linegraph>
-crt 0 10 to 10 20 col #ff9500 line broken
-crt 0 10 to 12 12 line broken col #e03131
-crt 1 1 to 2 3 line broken
-crt 12 12 to 45 12 col #1c7ed6
+crt 0 10 to 10 20 col #ff9500 line broken label "HERE LABEL" showPoint
+crt 0 10 to 12 12 line broken col #e03131 showLength
+crt 1 1 to 2 3 line broken start "A" end "B"
+crt 12 12 to 45 12 col #1c7ed6 arrow showSlope
 crt 2 3 to 3 1
 </linegraph>
 </graph>
@@ -360,10 +360,10 @@ view -10 -6 to 10 6
 
 <graph title="Scatter" height="300">
 <scatter>
-pt 1 2 label A
-pt 3 4 label B col #e8590c
-pt 5 3 label C col #2f9e44
-pt 7 7 label D col #9c36b5
+pt 1 2 label "A" showPoint
+pt 3 4 label "B" col #e8590c showPoint
+pt 5 3 label "C" col #2f9e44
+pt 7 7 label "D" col #9c36b5
 </scatter>
 </graph>
 

@@ -1,4 +1,4 @@
-# SGML Viewer — Version 13.2
+# SGML Viewer — Version 13.3
 
 A browser-based viewer and editor for Study Guide Markup Language (SGML) documents. The app is organized into a separate HTML entry point, stylesheet, and small groups of JavaScript files.
 
@@ -9,6 +9,13 @@ A browser-based viewer and editor for Study Guide Markup Language (SGML) documen
 - Open the viewer once while online before expecting it to work offline for the first time. A browser cannot cache resources that it has never downloaded.
 - Resource updates use a shared cache and migrate the previous viewer cache before replacing old entries. A resource that cannot be downloaded does not erase its previously cached copy.
 - Offline fallback covers the viewer and its same-origin resources. Importing a new remote SGML URL or a Google Drive file still requires a network connection, unless the content was already imported and saved in this browser.
+
+## v13.3 changes
+
+- **Graphs:** `<graph>` draws a pannable, pinch-zoomable plane from `<linegraph>`, `<fngraph>` and `<scatter>` layers. Commands: `crt x1 y1 to x2 y2 [col #hex] [line broken]`, `pt`, `fn`, `circ`, `txt`, `view`, `grid`, `axes`.
+- **Charts:** `<chart type="bar|hbar|line|area|pie|donut">` from `Label value` lines, with optional `series`, `stacked` and per-row `col #hex`.
+- **Diagrams:** `<diagram>` with a Venn comparison (`<difference1>`, `<similarities>`, `<difference2>`), `<flow>`, `<cycle>` and `<timeline>`.
+- New file `js/sgml-graphs.js`; sample document, documentation, editor suggestions and snippets updated.
 
 ## v13.2 changes
 
@@ -41,6 +48,7 @@ sgml-main/
     ├── sgml-icons.js       # Built-in inline SVG icon registry and icon renderer
     ├── sgml-bookmarks.js   # <bookmark/> side tabs, sgmlBookmarks storage, custom selection menu
     ├── sgml-extensions.js  # procedure/step, sgmlCopy/sgmlPaste/sgmlHolder, terminalCode/terminalOutput
+    ├── sgml-graphs.js      # graph (pan/pinch), chart, diagram
     ├── editor-language.js  # SGML syntax and suggestion configuration
     ├── editor.js           # Native textarea editor and completion engine
     └── sgml-renderer.js    # SGML parsing and rendering

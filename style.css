@@ -1340,3 +1340,46 @@ body.sgml-kb-open{padding-bottom:calc(16px + var(--sgml-kb,0px))}
 .sgml-settings-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
 .sgml-settings-field input{font:inherit;font-size:15px;font-weight:400;text-transform:none;letter-spacing:0;padding:9px 10px;border:1px solid var(--border-color,#bbb);border-radius:6px;background:var(--bg-color,#fff);color:inherit}
 .sgml-settings-hint{font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;color:#666}
+
+/* ---- Graphs, charts and diagrams (js/sgml-graphs.js) ---- */
+.sgml-graph{--g-accent:#2f6df6;--g-surface:var(--component-bg,#fff);margin:18px 0;border:1px solid var(--component-border,#d5dbe5);border-radius:12px;background:var(--g-surface);color:var(--text-color,#1d2433);overflow:hidden;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.sgml-graph-head{padding:9px 14px;font-weight:600;border-bottom:1px solid var(--component-border,#d5dbe5);border-left:4px solid var(--g-accent)}
+.sgml-graph-stage{position:relative}
+.sgml-graph-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+.sgml-graph-stage canvas:active{cursor:grabbing}
+.sgml-graph-stage canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--g-accent)}
+.sgml-graph-xy{position:absolute;left:8px;top:8px;padding:2px 7px;border-radius:6px;font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--g-surface);border:1px solid var(--component-border,#d5dbe5);opacity:.85;pointer-events:none}
+.sgml-graph-btns{position:absolute;right:8px;top:8px;display:flex;gap:5px}
+.sgml-graph-btns button{width:34px;height:34px;padding:0;font-size:17px;line-height:1;border:1px solid var(--component-border,#d5dbe5);border-radius:8px;background:var(--g-surface);color:inherit;cursor:pointer}
+.sgml-graph-btns button:active{background:var(--g-accent);color:#fff}
+.sgml-graph-err{margin:10px 0;padding:8px 12px;border-radius:8px;font-size:13px;color:#9a3412;background:#fff7ed;border:1px solid #fdba74}
+.sgml-graph .sgml-graph-err{margin:0;border-radius:0;border-width:1px 0 0}
+.sgml-graph-body{padding:12px 14px}
+.sgml-chart-plot svg{display:block;width:100%;height:auto}
+.sgml-chart-grid{stroke:currentColor;stroke-opacity:.13}
+.sgml-chart-axis{stroke:currentColor;stroke-opacity:.5;stroke-width:1.5}
+.sgml-chart-tick{fill:currentColor;fill-opacity:.7;font:11px system-ui,sans-serif}
+.sgml-chart-val{fill:currentColor;font:600 11px system-ui,sans-serif}
+.sgml-chart-pct{fill:#fff;font:700 12px system-ui,sans-serif;pointer-events:none}
+.sgml-chart-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px}
+.sgml-chart-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.sgml-venn{--v1:#2f6df6;--v2:#e8590c;position:relative;display:grid;grid-template-columns:36% 28% 36%;min-height:260px;padding:26px 0}
+.sgml-venn-c{position:absolute;top:0;bottom:0;width:64%;border-radius:50%;pointer-events:none}
+.sgml-venn-l{left:0;background:color-mix(in srgb,var(--v1) 18%,transparent);border:2px solid var(--v1)}
+.sgml-venn-r{right:0;background:color-mix(in srgb,var(--v2) 18%,transparent);border:2px solid var(--v2)}
+.sgml-venn-col{position:relative;padding:0 6px;font-size:14px;overflow-wrap:anywhere}
+.sgml-venn-col:first-of-type{padding-left:7%}
+.sgml-venn-col:last-of-type{padding-right:7%}
+.sgml-venn-col h4{margin:0 0 6px;font-size:15px;text-align:center}
+.sgml-venn-col ul{margin:0;padding-left:1.1em}
+.sgml-venn-mid ul{padding-left:1.1em}
+.sgml-flow{margin:4px 0 10px}
+.sgml-flow h4{margin:0 0 8px}
+.sgml-flow-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.sgml-flow-node{padding:7px 13px;border-radius:9px;font-size:14px;font-weight:600;color:#fff;background:var(--n,#2f6df6)}
+.sgml-flow-arrow{font-size:18px;opacity:.55}
+.sgml-timeline{list-style:none;margin:6px 0;padding:0 0 0 18px;border-left:3px solid var(--g-accent)}
+.sgml-timeline li{position:relative;margin:0 0 14px;padding-left:14px}
+.sgml-timeline li::before{content:"";position:absolute;left:-26px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--n,#2f6df6);border:2px solid var(--g-surface)}
+.sgml-timeline b{display:block;font-size:13px;color:var(--n,#2f6df6)}
+@media(max-width:520px){.sgml-venn{font-size:13px;min-height:220px}.sgml-venn-col{font-size:12.5px}}

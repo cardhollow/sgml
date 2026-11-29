@@ -628,7 +628,7 @@ After the script
   <p>These components are opaque: their bodies are cut out before Markdown, <code>&lt;js&gt;</code>, and the SGML parsers run, so hex colors such as <code>#ff0</code> and arrows such as <code>-&gt;</code> are never reinterpreted. Inside a backtick literal or <code>~~~</code> fence they are plain text.</p>
 
   <h3>Graph — <code>graph</code></h3>
-  <p><code>&lt;graph&gt;</code> draws one coordinate plane that you can drag to pan and pinch to zoom (double-tap zooms in; Ctrl+scroll or scroll after clicking the graph zooms with a mouse). The + / &minus; / fit buttons are in the corner. Attributes: <code>title</code>, <code>height</code> (pixels, 200&ndash;1000, default 360), <code>accent</code>. Put layers inside: <code>&lt;linegraph&gt;</code>, <code>&lt;fngraph&gt;</code>, <code>&lt;scatter&gt;</code>. All layers accept the same commands, one per line; text after <code>//</code> is a comment. Commands written directly inside <code>&lt;graph&gt;</code> also work.</p>
+  <p><code>&lt;graph&gt;</code> draws one coordinate plane that you can drag to pan and pinch to zoom (double-tap zooms in; Ctrl+scroll or scroll after clicking the graph zooms with a mouse). The + / &minus; / fit buttons are in the corner. <b>Tap or click</b> a point, line end, line, circle, or curve to highlight it and open a details bar (coordinates, length, slope, midpoint, radius, circumference, area, or y at that x). Tap empty space or &times; to dismiss. Set <code>interactive="false"</code> to turn this off. Attributes: <code>title</code>, <code>height</code> (pixels, 200&ndash;1000, default 360), <code>accent</code>. Quote label text (<code>label "HERE LABEL"</code>) so spaces and symbols are kept. Put layers inside: <code>&lt;linegraph&gt;</code>, <code>&lt;fngraph&gt;</code>, <code>&lt;scatter&gt;</code>. All layers accept the same commands, one per line; text after <code>//</code> is a comment. Commands written directly inside <code>&lt;graph&gt;</code> also work.</p>
   <pre>&lt;graph title="Line graph" height="340"&gt;
 &lt;linegraph&gt;
 crt 0 10 to 10 20 col #ff0 line broken
@@ -642,10 +642,10 @@ pt 5 5 label Here col #0a0
 &lt;/scatter&gt;
 &lt;/graph&gt;</pre>
   <table><thead><tr><th>Command</th><th>Meaning</th></tr></thead><tbody>
-    <tr><td><code>crt x1 y1 to x2 y2 [col #hex] [line broken] [w N]</code></td><td>Segment. <code>col</code> and <code>line broken</code> can come in either order.</td></tr>
-    <tr><td><code>pt x y [label text] [col #hex]</code></td><td>Point with an optional label.</td></tr>
-    <tr><td><code>fn expression [col #hex] [line broken]</code></td><td>Plots y of x. Supports + - * / ^ % and sin, cos, tan, asin, acos, atan, sqrt, abs, log, ln, exp, floor, ceil, round, min, max, pow, sign, pi, e. <code>3x</code> means <code>3*x</code>. Any other name is rejected.</td></tr>
-    <tr><td><code>circ x y r [col #hex]</code></td><td>Circle.</td></tr>
+    <tr><td><code>crt x1 y1 to x2 y2 [options]</code></td><td>Segment. Options can come in any order: <code>col #hex</code>, <code>line broken</code>, <code>w N</code>, <code>label "text"</code> (at the middle), <code>start "A"</code> and <code>end "B"</code> (names at the ends), <code>showPoint</code> (prints the (x, y) of both ends; write <code>showPoint start</code> or <code>showPoint end</code> for one), <code>showLength</code>, <code>showSlope</code>, <code>arrow</code>.</td></tr>
+    <tr><td><code>pt x y [label "text"] [showPoint] [col #hex]</code></td><td>Point. <code>showPoint</code> adds its (x, y) to the label.</td></tr>
+    <tr><td><code>fn expression [col #hex] [line broken] [label "text"]</code></td><td>Plots y of x. Supports + - * / ^ % and sin, cos, tan, asin, acos, atan, sqrt, abs, log, ln, exp, floor, ceil, round, min, max, pow, sign, pi, e. <code>3x</code> means <code>3*x</code>. Any other name is rejected.</td></tr>
+    <tr><td><code>circ x y r [col #hex] [label "text"] [showPoint] [showRadius] [fill]</code></td><td>Circle. <code>showPoint</code> marks the centre with its (x, y); <code>showRadius</code> prints r.</td></tr>
     <tr><td><code>txt x y text</code></td><td>Text label at a coordinate.</td></tr>
     <tr><td><code>view x1 y1 to x2 y2</code></td><td>Starting window. Without it the graph fits its content.</td></tr>
     <tr><td><code>grid off</code>, <code>axes off</code></td><td>Hide the grid or the axes.</td></tr>

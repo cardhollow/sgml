@@ -323,6 +323,115 @@ OK
 
 ---
 
+## Graphs, Charts and Diagrams
+
+### Graph (drag to pan, pinch or double-tap to zoom)
+
+\`<graph>\` draws a pannable, pinch-zoomable plane. Put one or more layers inside it: \`<linegraph>\`, \`<fngraph>\` and \`<scatter>\` accept the same commands, so mix them freely. Colors are hex values, \`line broken\` makes a dashed line, and \`//\` starts a comment. Use the + / − / fit buttons, or hold Ctrl and scroll on a computer.
+
+| Command | Meaning |
+|---|---|
+| \`crt x1 y1 to x2 y2 [col #hex] [line broken]\` | Line segment |
+| \`pt x y [label text] [col #hex]\` | Labelled point |
+| \`fn sin(x) [col #hex] [line broken]\` | Function of x (\`^\`, sin, cos, tan, sqrt, abs, log, exp, pi, e...) |
+| \`circ x y r [col #hex]\` | Circle |
+| \`txt x y text\` | Text label |
+| \`view x1 y1 to x2 y2\` | Starting window |
+| \`grid off\` / \`axes off\` | Hide the grid or axes |
+
+<graph title="Line graph" height="340">
+<linegraph>
+crt 0 10 to 10 20 col #ff9500 line broken
+crt 0 10 to 12 12 line broken col #e03131
+crt 1 1 to 2 3 line broken
+crt 12 12 to 45 12 col #1c7ed6
+crt 2 3 to 3 1
+</linegraph>
+</graph>
+
+<graph title="Functions" height="320">
+<fngraph>
+fn sin(x) * 3 col #2f6df6
+fn x^2 / 10 - 4 col #e8590c line broken
+fn 1 / x col #2f9e44
+view -10 -6 to 10 6
+</fngraph>
+</graph>
+
+<graph title="Scatter" height="300">
+<scatter>
+pt 1 2 label A
+pt 3 4 label B col #e8590c
+pt 5 3 label C col #2f9e44
+pt 7 7 label D col #9c36b5
+</scatter>
+</graph>
+
+### Charts
+
+\`<chart type="...">\` draws SVG charts from \`Label value\` lines. Types: \`bar\`, \`hbar\`, \`line\`, \`area\`, \`pie\`, \`donut\`. Add \`col #hex\` to one row to color it, or start a \`series Name col #hex\` line to group several series. \`stacked\` stacks bars, and \`colorful\` gives each bar of a single series its own color.
+
+<chart type="bar" title="Books read">
+Jan 4
+Feb 7 col #e8590c
+Mar 5
+Apr 9
+</chart>
+
+<chart type="line" title="Study hours">
+series Maths col #2f6df6
+Mon 2
+Tue 3
+Wed 1
+Thu 4
+series Science col #e8590c
+Mon 1
+Tue 2
+Wed 3
+Thu 2
+</chart>
+
+<chart type="donut" title="Time budget">
+Study 40
+Sleep 30
+Free time 20
+Chores 10
+</chart>
+
+### Diagrams
+
+\`<diagram>\` holds a Venn comparison (\`<difference1>\`, \`<similarities>\`, \`<difference2>\`), a \`<flow>\` (\`A -> B -> C\`), a \`<cycle>\` or a \`<timeline>\` (\`2020 | Event\`). Start list items with \`-\` or put one per line. Sections can be combined in one diagram.
+
+<diagram title="Mitosis vs meiosis">
+<difference1 title="Mitosis">
+- One division
+- 2 identical cells
+- Body growth
+</difference1>
+<similarities title="Both">
+- DNA copied first
+- Cell division
+</similarities>
+<difference2 title="Meiosis" col="#2f9e44">
+- Two divisions
+- 4 unique cells
+- Makes gametes
+</difference2>
+</diagram>
+
+<diagram>
+<flow title="Water cycle">
+Evaporation -> Condensation -> Precipitation -> Collection
+</flow>
+<timeline>
+1859 | Darwin publishes On the Origin of Species
+1953 | DNA double helix described
+2003 | Human genome sequenced
+</timeline>
+</diagram>
+
+---
+
 ## Edit the Code
 
 SGML is text-based, so the study guide can be edited directly.

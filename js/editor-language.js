@@ -46,7 +46,7 @@ window.SGML_EDITOR_LANGUAGE = {
     { name: "sgmlPaste", description: "Render SGML stored by sgmlCopy", insert: "sgmlPaste" },
     { name: "sgmlHolder", description: "Replacement placeholder inside sgmlCopy", insert: "sgmlHolder" },
     { name: "graph", description: "Pannable, pinch-zoomable graph plane (holds linegraph, fngraph, scatter)", insert: "graph" },
-    { name: "linegraph", description: "Graph layer: crt x1 y1 to x2 y2 [col #hex] [line broken]", insert: "linegraph" },
+    { name: "linegraph", description: "Graph layer: crt x1 y1 to x2 y2, crtLabel x y \"text\" [col #hex] [line broken]", insert: "linegraph" },
     { name: "fngraph", description: "Graph layer: fn sin(x) [col #hex]", insert: "fngraph" },
     { name: "scatter", description: "Graph layer: pt x y [label text] [col #hex]", insert: "scatter" },
     { name: "chart", description: "Bar, hbar, line, area, pie or donut chart from Label value lines", insert: "chart" },
@@ -252,7 +252,8 @@ window.SGML_EDITOR_LANGUAGE = {
   },
   snippets: [
     { trigger: "procedure", description: "Tutorial, wizard or solution made of steps", insert: "<procedure type=\"tutorial\" title=\"$0\">\n  <step title=\"Step 1\">\n    Do this first.\n  </step>\n  <step title=\"Step 2\">\n    Then do this.\n  </step>\n</procedure>" },
-    { trigger: "graph", description: "Pannable, pinch-zoomable line graph", insert: "<graph title=\"$0\">\n<linegraph>\ncrt 0 0 to 10 5 col #2f6df6 label \"Rise\" showPoint\ncrt 0 5 to 10 0 col #e8590c line broken showLength arrow\n</linegraph>\n</graph>" },
+    { trigger: "graph", description: "Pannable, pinch-zoomable line graph", insert: "<graph title=\"$0\">\n<linegraph>\ncrt 0 0 to 10 5 col #2f6df6 label \"Rise\" showPoint\ncrt 0 5 to 10 0 col #e8590c line broken showLength arrow\ncrtLabel 5 2 \"Note\" box\n</linegraph>\n</graph>" },
+    { trigger: "crtLabel", description: "Graph label at a point: crtLabel x y \"text\" [col] [bg] [size] [bold] [box]", insert: "crtLabel 0 0 \"$0\" box" },
     { trigger: "fngraph", description: "Graph of functions of x", insert: "<graph title=\"$0\">\n<fngraph>\nfn sin(x) col #2f6df6\nfn x^2 / 10 col #e8590c line broken\n</fngraph>\n</graph>" },
     { trigger: "scatter", description: "Scatter plot with labelled points", insert: "<graph title=\"$0\">\n<scatter>\npt 1 2 label \"A\" showPoint\npt 3 4 label \"B\" col #e8590c\n</scatter>\n</graph>" },
     { trigger: "chart", description: "Bar chart (type bar, hbar, line, area, pie, donut)", insert: "<chart type=\"bar\" title=\"$0\">\nJan 10\nFeb 24 col #e8590c\nMar 17\n</chart>" },
@@ -304,6 +305,61 @@ window.SGML_EDITOR_LANGUAGE = {
    */
   contextSuggestionSets: {
     questionParams: {
+    graphCommands: [
+      { name: "crt", insert: "crt ", description: "Line segment: crt x1 y1 to x2 y2", kind: "syntax" },
+      { name: "crtLabel", insert: "crtLabel 0 0 \"$0\"", description: "Styled label at a coordinate: crtLabel x y \"text\"", kind: "syntax" },
+      { name: "pt", insert: "pt ", description: "Point: pt x y [label \"A\"] [showPoint]", kind: "syntax" },
+      { name: "circ", insert: "circ ", description: "Circle: circ x y radius", kind: "syntax" },
+      { name: "fn", insert: "fn ", description: "Function of x: fn sin(x)", kind: "syntax" },
+      { name: "txt", insert: "txt ", description: "Plain text at a coordinate: txt x y text", kind: "syntax" },
+      { name: "view", insert: "view -10 -6 to 10 6", description: "Set the visible area", kind: "syntax" },
+      { name: "grid", insert: "grid off", description: "Turn the grid on or off", kind: "syntax" },
+      { name: "axes", insert: "axes off", description: "Turn the axes on or off", kind: "syntax" },
+      { name: "arrowDesign", insert: "arrowDesign \"$0\"", description: "Default arrow shape for the whole graph", kind: "syntax" }
+    ],
+    graphCrtOptions: [
+      { name: "col", insert: "col #", description: "Line color (hex)", kind: "param" },
+      { name: "line broken", insert: "line broken", description: "Dashed line", kind: "param" },
+      { name: "w", insert: "w ", description: "Line width, e.g. w 4", kind: "param" },
+      { name: "label", insert: "label \"$0\"", description: "Name at the middle of the line", kind: "param" },
+      { name: "start", insert: "start \"$0\"", description: "Name at the first end", kind: "param" },
+      { name: "end", insert: "end \"$0\"", description: "Name at the second end", kind: "param" },
+      { name: "showPoint", insert: "showPoint", description: "Print the (x, y) of the ends (also showPoint start / end)", kind: "param" },
+      { name: "showLength", insert: "showLength", description: "Print the length", kind: "param" },
+      { name: "showSlope", insert: "showSlope", description: "Print the slope", kind: "param" },
+      { name: "arrow", insert: "arrow", description: "Arrow head at the last end", kind: "param" },
+      { name: "reverseArrow", insert: "reverseArrow", description: "Arrow head at the first end, pointing outward (use with arrow for both)", kind: "param" },
+      { name: "close", insert: "close", description: "Join the last point back to the first", kind: "param" },
+      { name: "nodots", insert: "nodots", description: "Hide the dots at the ends (good for drawing grids and shapes)", kind: "param" },
+      { name: "lineFollow", insert: "lineFollow", description: "Turn the label to run along the line (above, below or on)", kind: "param" },
+      { name: "arrowDesign", insert: "arrowDesign \"$0\"", description: "Arrow shape: a preset (stealth, open, diamond, dot, bar) or vectorSGML code", kind: "param" },
+      { name: "anim", insert: "anim ", description: "Animate the sliders in this command: anim ease-in-out 3s pingpong", kind: "param" }
+    ],
+    graphPtOptions: [
+      { name: "label", insert: "label \"$0\"", description: "Name beside the point", kind: "param" },
+      { name: "showPoint", insert: "showPoint", description: "Print the (x, y)", kind: "param" },
+      { name: "col", insert: "col #", description: "Point color (hex)", kind: "param" },
+      { name: "anim", insert: "anim ", description: "Animate the sliders in this command", kind: "param" }
+    ],
+    graphCircOptions: [
+      { name: "col", insert: "col #", description: "Circle color (hex)", kind: "param" },
+      { name: "label", insert: "label \"$0\"", description: "Name above the circle", kind: "param" },
+      { name: "showPoint", insert: "showPoint", description: "Mark the centre with its (x, y)", kind: "param" },
+      { name: "showRadius", insert: "showRadius", description: "Print the radius", kind: "param" },
+      { name: "fill", insert: "fill", description: "Fill the inside", kind: "param" },
+      { name: "line broken", insert: "line broken", description: "Dashed outline", kind: "param" },
+      { name: "w", insert: "w ", description: "Outline width", kind: "param" }
+    ],
+    graphLabelOptions: [
+      { name: "col", insert: "col #", description: "Text color (hex)", kind: "param" },
+      { name: "bg", insert: "bg #", description: "Background color (hex), draws a box", kind: "param" },
+      { name: "size", insert: "size ", description: "Text size in px, e.g. size 16", kind: "param" },
+      { name: "bold", insert: "bold", description: "Bold text", kind: "param" },
+      { name: "italic", insert: "italic", description: "Italic text", kind: "param" },
+      { name: "box", insert: "box", description: "Draw a box around the text", kind: "param" },
+      { name: "align", insert: "align ", description: "align left | center | right", kind: "param" },
+      { name: "dot", insert: "dot", description: "Mark the point with a dot, text sits above it", kind: "param" }
+    ],
       choices: [
         { name: "case", insert: "case:", description: "Case-sensitive answer comparison", kind: "param" },
         { name: "ignoreWhitespace", insert: "ignoreWhitespace:", description: "Ignore spaces, tabs, and line breaks when checking answers", kind: "param" }
@@ -330,6 +386,68 @@ window.SGML_EDITOR_LANGUAGE = {
       ]
     },
     values: {
+    graphFollow: [
+      { name: "above", insert: "above", description: "Above the line (default)", kind: "value" },
+      { name: "below", insert: "below", description: "Below the line", kind: "value" },
+      { name: "on", insert: "on", description: "On the line, with a halo behind the text", kind: "value" }
+    ],
+    graphAnim: [
+      { name: "ease", insert: "ease", description: "Smooth start and end", kind: "value" },
+      { name: "linear", insert: "linear", description: "Constant speed", kind: "value" },
+      { name: "ease-in", insert: "ease-in", description: "Starts slow", kind: "value" },
+      { name: "ease-out", insert: "ease-out", description: "Ends slow", kind: "value" },
+      { name: "ease-in-out", insert: "ease-in-out", description: "Slow at both ends", kind: "value" },
+      { name: "bounce", insert: "bounce", description: "Bounces at the end", kind: "value" },
+      { name: "spring", insert: "spring", description: "Overshoots and settles", kind: "value" },
+      { name: "pingpong", insert: "pingpong", description: "Back and forth (default)", kind: "value" },
+      { name: "loop", insert: "loop", description: "Jump back and repeat", kind: "value" },
+      { name: "once", insert: "once", description: "Play one time", kind: "value" },
+      { name: "3s", insert: "3s", description: "Duration in seconds", kind: "value" }
+    ],
+    graphArrowPresets: [
+      { name: "triangle", insert: "triangle", description: "Filled triangle (default)", kind: "value" },
+      { name: "stealth", insert: "stealth", description: "Swept-back head", kind: "value" },
+      { name: "open", insert: "open", description: "Open V", kind: "value" },
+      { name: "diamond", insert: "diamond", description: "Diamond", kind: "value" },
+      { name: "dot", insert: "dot", description: "Round dot", kind: "value" },
+      { name: "bar", insert: "bar", description: "Flat bar", kind: "value" }
+    ],
+    graphSlider: [
+      { name: "slider", insert: "a:0,10,5]", description: "Slider variable [name:min,max,default], then use [name] anywhere", kind: "value" }
+    ],
+    graphAlign: [
+      { name: "left", insert: "left", description: "Text starts at the point", kind: "value" },
+      { name: "center", insert: "center", description: "Text centered on the point", kind: "value" },
+      { name: "right", insert: "right", description: "Text ends at the point", kind: "value" }
+    ],
+    graphShowPoint: [
+      { name: "start", insert: "start", description: "Only the first end", kind: "value" },
+      { name: "end", insert: "end", description: "Only the second end", kind: "value" },
+      { name: "both", insert: "both", description: "Both ends", kind: "value" }
+    ],
+    graphLine: [
+      { name: "broken", insert: "broken", description: "Dashed", kind: "value" }
+    ],
+    graphColors: [
+      { name: "2f6df6", insert: "#2f6df6", description: "Blue", kind: "value" },
+      { name: "e8590c", insert: "#e8590c", description: "Orange", kind: "value" },
+      { name: "2f9e44", insert: "#2f9e44", description: "Green", kind: "value" },
+      { name: "9c36b5", insert: "#9c36b5", description: "Purple", kind: "value" },
+      { name: "f59f00", insert: "#f59f00", description: "Amber", kind: "value" },
+      { name: "0c8599", insert: "#0c8599", description: "Teal", kind: "value" },
+      { name: "e03131", insert: "#e03131", description: "Red", kind: "value" },
+      { name: "5c7cfa", insert: "#5c7cfa", description: "Indigo", kind: "value" }
+    ],
+    graphHexColors: [
+      { name: "2f6df6", insert: "2f6df6", description: "Blue", kind: "value" },
+      { name: "e8590c", insert: "e8590c", description: "Orange", kind: "value" },
+      { name: "2f9e44", insert: "2f9e44", description: "Green", kind: "value" },
+      { name: "9c36b5", insert: "9c36b5", description: "Purple", kind: "value" },
+      { name: "f59f00", insert: "f59f00", description: "Amber", kind: "value" },
+      { name: "0c8599", insert: "0c8599", description: "Teal", kind: "value" },
+      { name: "e03131", insert: "e03131", description: "Red", kind: "value" },
+      { name: "5c7cfa", insert: "5c7cfa", description: "Indigo", kind: "value" }
+    ],
       booleans: [
         { name: "true", insert: "true", description: "Enabled", kind: "value" },
         { name: "false", insert: "false", description: "Disabled", kind: "value" }
@@ -612,7 +730,21 @@ window.SGML_EDITOR_LANGUAGE = {
     { pattern: "<st\\b[^>]*\\bdisplay\\s*:\\s*[\"']?[-a-zA-Z]*$", items: "values.displayModes", flags: "i" },
     { pattern: "<ico[a-z0-9-]*\\b[^>]*\\bscale\\s*:\\s*\\[?\\s*[\\d.,]*$", items: "values.iconScales", flags: "i" },
     { pattern: "<ico[a-z0-9-]*\\b[^>]*\\bborder\\s*:\\s*[\"']?[-#a-z0-9.]*$", items: "values.iconBorders", flags: "i" },
-    { pattern: "<arrow\\b[^>]*\\bdir\\s*:\\s*[\"']?\\d*$", items: "values.arrowDirections", flags: "i" }
+    { pattern: "<arrow\\b[^>]*\\bdir\\s*:\\s*[\"']?\\d*$", items: "values.arrowDirections", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*[^\\n]*\\blinefollow\\s+[a-z]+$", items: "values.graphFollow", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*[^\\n]*\\barrowdesign\\s+[a-z]+$", items: "values.graphArrowPresets", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*[^\\n]*\\banim(?:\\s+[\\w.-]+)*\\s+[-a-z0-9.]+$", items: "values.graphAnim", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*[^\\n]*\\[$", items: "values.graphSlider", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*[^\\n]*\\b(?:col|color|bg)\\s+#[0-9a-f]*$", items: "values.graphHexColors", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*[^\\n]*\\b(?:col|color|bg)\\s+[0-9a-z]+$", items: "values.graphColors", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*(?:crt|pt|circ)\\b(?:[^\\n\"]|\"[^\"\\n]*\")*?\\bshowPoint\\s+[a-z]+$", items: "values.graphShowPoint", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*crtLabel\\b(?:[^\\n\"]|\"[^\"\\n]*\")*?\\balign\\s+[a-z]+$", items: "values.graphAlign", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*(?:crt|circ)\\b(?:[^\\n\"]|\"[^\"\\n]*\")*?\\bline\\s+[a-z]+$", items: "values.graphLine", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*crtLabel\\s+(?:[-+.\\d]+|\\[[^\\]\\n]*\\])[,\\s]+(?:[-+.\\d]+|\\[[^\\]\\n]*\\])\\s+(?:[^\\n\"]|\"[^\"\\n]*\")*?\\s[a-z]+$", items: "questionParams.graphLabelOptions", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*crt\\s[^\\n]*\\bto\\s+(?:[-+.\\d]+|\\[[^\\]\\n]*\\])[,\\s]+(?:[-+.\\d]+|\\[[^\\]\\n]*\\])\\s+(?:[^\\n\"]|\"[^\"\\n]*\")*?[a-z]+$", items: "questionParams.graphCrtOptions", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*pt\\s+(?:[-+.\\d]+|\\[[^\\]\\n]*\\])[,\\s]+(?:[-+.\\d]+|\\[[^\\]\\n]*\\])\\s+(?:[^\\n\"]|\"[^\"\\n]*\")*?[a-z]+$", items: "questionParams.graphPtOptions", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*circ(?:le)?\\s+(?:[-+.\\d]+|\\[[^\\]\\n]*\\])[,\\s]+(?:[-+.\\d]+|\\[[^\\]\\n]*\\])[,\\s]+(?:[-+.\\d]+|\\[[^\\]\\n]*\\])\\s+(?:[^\\n\"]|\"[^\"\\n]*\")*?[a-z]+$", items: "questionParams.graphCircOptions", flags: "i" },
+    { pattern: "<graph\\b(?:(?!<\\/graph>)[\\s\\S])*?\\n[ \\t]*[a-z]+$", items: "questionParams.graphCommands", flags: "i" }
   ],
 
     voidTags: ["sgmlPaste", "br", "hr", "img", "input", "meta", "link", "source", "path", "rect", "circle"]

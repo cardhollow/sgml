@@ -335,7 +335,14 @@ OK
 | \`pt x y [label "text"] [showPoint] [col #hex]\` | Point; \`showPoint\` adds its (x, y) |
 | \`fn sin(x) [col #hex] [line broken] [label "text"]\` | Function of x (\`^\`, sin, cos, tan, sqrt, abs, log, exp, pi, e...) |
 | \`circ x y r [col #hex] [label "text"] [showPoint] [showRadius] [fill]\` | Circle |
-| \`txt x y text\` | Text label |
+| \`crtLabel x y "text" [options]\` | Free label at a coordinate. Options: \`col #hex\`, \`bg #hex\`, \`size 16\`, \`bold\`, \`italic\`, \`box\`, \`align left\|center\|right\`, \`dot\` (marks the point, text sits above it). Labels from \`showPoint\`, \`label\`, \`start\` and \`end\` move out of the way of lines, circles, curves and each other |
+| \`crt x1 y1 to x2 y2 to x3 y3 ... [close]\` | Chain: keep adding \`to x y\` for a connected path; \`close\` joins the last point back to the first. \`arrow\` goes on the last end, \`reverseArrow\` on the first end (use both for a double arrow). \`showLength\` of a chain is the total |
+| \`label "text" lineFollow [above\|below\|on]\` | Turns the label to run along the line. \`above\` is the default, \`on\` sits on the line with a halo behind it |
+| \`[a:0,10,5]\` | Slider variable: \`[name:min,max,default]\` (default is optional). Use it in place of any number, then write \`[a]\` or \`[a*2+1]\` elsewhere. In \`fn\` just use the name |
+| \`"... \${a} ..."\` | In any quoted text (\`label\`, \`start\`, \`end\`, \`crtLabel\`, \`pt\`, \`circ\`, \`fn\`), \`\${name}\` shows a slider's live value. It also works without quotes (\`label \${a} steps\`) and in place of any number (\`crt \${a} 0 to \${b} 0\`, same as \`[a]\`). Expressions work too: \`\${b-a}\`, and \`\${x:1}\` rounds to 1 decimal |
+| \`anim [ease] [loop\|pingpong\|once] [2s]\` | Animates the sliders used in that command. Easings: linear, ease, ease-in, ease-out, ease-in-out, bounce, spring |
+| \`arrowDesign preset\` or \`arrowDesign "vectorSGML"\` | Arrow head shape. Presets: triangle, stealth, open, diamond, dot, bar. Alone on a line it applies to every arrow; after \`crt\` only to that one |
+| \`txt x y text\` | Plain text label |
 | \`view x1 y1 to x2 y2\` | Starting window |
 | \`grid off\` / \`axes off\` | Hide the grid or axes |
 
@@ -365,6 +372,66 @@ pt 3 4 label "B" col #e8590c showPoint
 pt 5 3 label "C" col #2f9e44
 pt 7 7 label "D" col #9c36b5
 </scatter>
+</graph>
+
+### Chains, arrows, sliders and animation
+
+<graph title="Chain with a double arrow" height="320">
+<linegraph>
+crt 0 0 to 4 6 to 8 2 to 12 7 col #2f6df6 label "path" lineFollow showLength arrow reverseArrow
+crt 0 -3 to 12 -3 to 12 -6 to 0 -6 close col #2f9e44 line broken label "closed" lineFollow on
+</linegraph>
+</graph>
+
+<graph title="Custom arrow heads" height="300">
+<linegraph>
+arrowDesign "dl 0 0 -10 -5 -7 0 -10 5 current cl fl current ed dc -13 0 2 current ed"
+crt 0 4 to 10 4 col #e8590c arrow reverseArrow label "my design" lineFollow
+crt 0 2 to 10 2 col #2f6df6 arrow arrowDesign open
+crt 0 0 to 10 0 col #9c36b5 arrow arrowDesign diamond
+crt 0 -2 to 10 -2 col #2f9e44 arrow arrowDesign bar
+</linegraph>
+</graph>
+
+**vectorSGML** is SGML's small drawing language (also called DrawCode). Arrow heads use it today, and it can render to SVG or canvas wherever SGML needs vector art later. Every instruction ends with \`ed\`. In an arrow the tip is at 0 0, the arrow points toward +x, 10 units is the head size, and the color \`current\` follows the line color.
+
+| Instruction | Draws |
+|---|---|
+| \`dc x y r lineColor [fl color] ed\` | Circle |
+| \`dr x1 y1 x2 y2 lineColor [fl color] ed\` | Rectangle |
+| \`dl x1 y1 x2 y2 ... lineColor [fl color] [cl] ed\` | Line, path or polygon (\`cl\` closes it) |
+| \`de x y rx ry lineColor [fl color] ed\` | Ellipse |
+| \`da x y r startDeg endDeg lineColor ed\` | Arc (0 is right, angles run clockwise) |
+| \`dtxt x y size color text ed\` | Text, spaces allowed |
+| \`di x y w h source ed\` | Image |
+
+<graph title="Sliders" height="320">
+<linegraph>
+crt 0 0 to [a:1,10,6] [b:-4,8,3] col #2f6df6 showLength showSlope label "drag a and b" lineFollow
+circ [a] [b] 1.5 col #e8590c fill
+crtLabel [a] [b+2.5] "moves too" box
+view -2 -6 to 12 10
+</linegraph>
+</graph>
+
+<graph title="Variables in text" height="260">
+<linegraph>
+crt [a:0,30,10] 0 to [b:0,30,30] 0 col #e8590c line broken arrow showPoint label "\${a} steps"
+crtLabel \${a} 4 "from \${a} to \${b}: \${b-a} long" box
+crt \${a} -3 to \${b} -3 col #9c36b5 label length \${b-a} lineFollow
+view -3 -6 to 33 8
+</linegraph>
+</graph>
+
+<graph title="Animation" height="320">
+<fngraph>
+fn [amp:0.5,4,2]*sin(x) col #2f6df6 anim ease-in-out 3s
+fn [amp]*cos(x) col #e8590c line broken
+</fngraph>
+<linegraph>
+crt -10 0 to [t:-10,10,0] 0 col #9c36b5 arrow anim bounce 4s pingpong
+view -10 -6 to 10 6
+</linegraph>
 </graph>
 
 ### Charts

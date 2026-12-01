@@ -12,6 +12,14 @@ A browser-based viewer and editor for Study Guide Markup Language (SGML) documen
 
 ## v13.4 changes
 
+- **v4 graph upgrade:** `crt` chains (`crt 0 0 to 4 6 to 8 2 close`), `reverseArrow`, `label "x" lineFollow [above|below|on]`, slider variables `[a:0,10,5]` with `[a]` expressions, `anim [easing] [loop|pingpong|once] [3s]`, and `arrowDesign`.
+- **`nodots`:** hides the end dots of a `crt`, for drawing clean shapes and grids.
+- **Text variables:** `"${a} steps"` in any quoted label shows the live slider value; `${b-a}` and `${a:1}` (decimals) work too. `${}` also works without quotes and in coordinates (`crt ${a} 0 to ${b} 0`).
+- **vectorSGML (`js/vector-sgml.js`):** new reusable drawing language (`dc dr dl dtxt de da di`, each ending with `ed`) with `parse`, `toSVG`, `drawCanvas`. Graph arrows use it; presets are triangle, stealth, open, diamond, dot, bar.
+
+- **Smart label placement:** `showPoint`, `label`, `start` and `end` labels now pick a spot that does not cover lines, circles, curves, dots or other labels. On a horizontal line the end labels sit above it.
+- **`crtLabel x y "text"`:** free label at a coordinate with `col`, `bg`, `size`, `bold`, `italic`, `box`, `align` and `dot`.
+- **Editor suggestions:** inside `<graph>` the editor suggests commands, options, `showPoint` modes, `align` values and colors as you type.
 - **Labels:** `crt` accepts `label "text"` (middle of the line), `start "A"` / `end "B"` (ends), and `showPoint` (prints the (x, y) of the ends, or `showPoint start` / `showPoint end`). `pt` and `circ` accept `label "text"` and `showPoint`.
 - **More line options:** `showLength`, `showSlope` and `arrow`. Circles add `showRadius` and `fill`; functions accept `label "text"`.
 - **Interactive graphs:** tap or click a point, line, circle or curve to highlight it and see its details (coordinates, length, slope, midpoint, radius, circumference, area, or y at x). `interactive="false"` turns it off.

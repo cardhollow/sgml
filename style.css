@@ -1385,6 +1385,13 @@ body.sgml-kb-open{padding-bottom:calc(16px + var(--sgml-kb,0px))}
 @media(max-width:520px){.sgml-venn{font-size:13px;min-height:220px}.sgml-venn-col{font-size:12.5px}}
 
 .sgml-graph-info{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:flex-start;gap:8px;padding:7px 8px 7px 11px;border-radius:9px;font-size:13px;line-height:1.45;background:var(--g-surface);border:1px solid var(--g-accent);box-shadow:0 3px 12px rgba(15,23,42,.18)}
+.sgml-graph-vars{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:9px 14px;border-top:1px solid var(--component-border,#d5dbe5)}
+.sgml-graph-var{display:flex;align-items:center;gap:8px;flex:1 1 180px;min-width:150px}
+.sgml-graph-var-n{font:600 13px ui-monospace,Menlo,Consolas,monospace;min-width:1.2em}
+.sgml-graph-var input[type=range]{flex:1;min-width:0;accent-color:var(--g-accent)}
+.sgml-graph-var output{font:12px ui-monospace,Menlo,Consolas,monospace;min-width:3.6em;text-align:right;opacity:.8}
+.sgml-graph-play{flex:none;width:34px;height:34px;padding:0;font-size:15px;line-height:1;border:1px solid var(--component-border,#d5dbe5);border-radius:8px;background:var(--g-surface);color:inherit;cursor:pointer}
+.sgml-graph-play:active{background:var(--g-accent);color:#fff}
 .sgml-graph-info[hidden]{display:none}
 .sgml-graph-info span{flex:1;min-width:0;overflow-wrap:anywhere}
 .sgml-graph-info button{flex:none;width:26px;height:26px;padding:0;font-size:16px;line-height:1;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;opacity:.7}

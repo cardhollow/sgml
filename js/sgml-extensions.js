@@ -18,11 +18,17 @@
 	const EXT_TAG_PATTERN=/<(sgmlCopy|sgmlPaste|sgmlHolder|terminalCode|terminalOutput)(?=[\s/>])/iy;
 	const MAX_PASTE_DEPTH=24;
 
-	// Quote-aware end of an opening tag. Values end at the next matching quote
-	// (no backslash escapes), so a ">" or ";" inside style="..." is safe.
-	function findOpenTagEnd(source,from){
+	// Quote-aware end of the opening tag that starts at source[tagStart]. An
+	// element nested inside the tag (<tag attr=<sgmlHolder id="a">x</sgmlHolder>>)
+	// does not end it; see js/sgml-tagscan.js. Values end at the next matching
+	// quote (no backslash escapes), so a ">" inside style="..." is safe.
+	function findOpenTagEnd(source,tagStart){
+		if(window.SGMLTagScan){
+			const found=window.SGMLTagScan.openTagEnd(source,tagStart);
+			return found?found.end:-1;
+		}
 		let quote='';
-		for(let i=from;i<source.length;i++){
+		for(let i=tagStart+1;i<source.length;i++){
 			const c=source[i];
 			if(quote){if(c===quote)quote='';continue;}
 			if(c==='"'||c==="'"){quote=c;continue;}
@@ -75,7 +81,7 @@
 			const hit=EXT_TAG_PATTERN.exec(source);
 			if(!hit)continue;
 			const name=canonicalTag(hit[1]);
-			const openEnd=findOpenTagEnd(source,i+hit[0].length);
+			const openEnd=findOpenTagEnd(source,i);
 			if(openEnd<0)continue;
 
 			const open=source.slice(i,openEnd);
@@ -236,20 +242,37 @@
 		return window.__sgmlTerminalBlocks;
 	}
 
+	/*
+	 * <outCode> produces no whitespace of its own. The tag is removed together
+	 * with the spaces, tabs and line breaks around it, and the script source is
+	 * trimmed, so the only text in the terminal is what the script prints (plus
+	 * any real text the author wrote beside it).
+	 */
 	function extractOutCodes(text){
 		const scripts=[];
 		const source=String(text||'');
-		const pattern=/<outCode\s*>([\s\S]*?)<\/outCode\s*>/gi;
-		let visible='';
+		const pattern=/<outCode\b[^>]*>([\s\S]*?)<\/outCode\s*>/gi;
+		const pieces=[];
 		let cursor=0;
 		let match;
 		while((match=pattern.exec(source))!==null){
-			visible+=source.slice(cursor,match.index);
-			scripts.push(match[1].replace(/^\r?\n|\r?\n$/g,''));
+			pieces.push(source.slice(cursor,match.index));
+			scripts.push(match[1].replace(/^\s+|\s+$/g,''));
 			cursor=pattern.lastIndex;
 		}
-		visible+=source.slice(cursor);
-		return{text:visible,scripts};
+		if(!scripts.length)return{text:source,scripts};
+		pieces.push(source.slice(cursor));
+		// Every piece touches a removed tag on at least one side.
+		const last=pieces.length-1;
+		const visible=pieces.map((piece,index)=>{
+			let value=piece;
+			if(index>0)value=value.replace(/^\s+/,'');
+			if(index<last)value=value.replace(/\s+$/,'');
+			return value;
+		}).join('');
+		// Leftover whitespace-only text (the indentation or blank lines that sat
+		// beside the tag) is not output.
+		return{text:/^\s*$/.test(visible)?'':visible,scripts};
 	}
 
 	function extractTerminals(source){
@@ -615,6 +638,104 @@
 			finally{area.remove();}
 		});
 	}
+
+	/* ---- Terminal selection and copy ----
+	 * A terminal is a column of flex rows, so the browser has no newline between
+	 * one row and the next and the gutter text does not belong to the code.
+	 * These helpers make a terminal behave like one block of text:
+	 *   - Ctrl/Cmd+A inside a terminal selects every line of that terminal
+	 *   - copying any selection that touches a terminal joins its rows with
+	 *     line breaks and leaves out line numbers, fold buttons and the
+	 *     invisible placeholder used for empty lines
+	 */
+	const TERM_SKIP='.sgml-term-gutter,.sgml-term-pill,.sgml-term-copy,.sgml-term-run,.sgml-term-stop,.sgml-term-fold,.sgml-term-head,.sgml-term-suggestions,script,style';
+
+	function textGroupKey(node){
+		const row=node.parentElement&&node.parentElement.closest('.sgml-term-row');
+		if(row)return row;
+		let element=node.parentElement;
+		while(element&&element!==document.body){
+			const display=window.getComputedStyle(element).display;
+			if(display!=='inline'&&display!=='inline-block'&&display!=='contents'&&display!=='ruby')return element;
+			element=element.parentElement;
+		}
+		return document.body;
+	}
+
+	// Text of a selection range, with one line break between terminal rows.
+	// Returns null when the range does not touch a terminal, so the browser's
+	// normal copy is left alone.
+	function rangeToTerminalText(range){
+		if(!range||range.collapsed)return null;
+		const terminals=Array.from(document.querySelectorAll('.sgml-term')).filter(term=>range.intersectsNode(term));
+		if(!terminals.length)return null;
+		const rootNode=range.commonAncestorContainer.nodeType===1?range.commonAncestorContainer:range.commonAncestorContainer.parentNode;
+		const walker=document.createTreeWalker(rootNode,NodeFilter.SHOW_TEXT);
+		let out='';
+		let previousKey=null;
+		let node;
+		while((node=walker.nextNode())){
+			if(!range.intersectsNode(node))continue;
+			const parent=node.parentElement;
+			if(!parent||parent.closest(TERM_SKIP))continue;
+			const inTerminal=!!parent.closest('.sgml-term');
+			if(!inTerminal&&parent.closest('[hidden]'))continue;
+			let start=0,end=node.nodeValue.length;
+			if(node===range.startContainer)start=range.startOffset;
+			if(node===range.endContainer)end=range.endOffset;
+			const piece=node.nodeValue.slice(start,end).replace(/\u200b/g,'');
+			const key=textGroupKey(node);
+			if(previousKey&&key!==previousKey)out+='\n';
+			previousKey=key;
+			out+=piece;
+		}
+		return out;
+	}
+
+	function selectTerminalContents(terminal){
+		const codes=Array.from(terminal.querySelectorAll('.sgml-term-text'));
+		if(!codes.length)return false;
+		const selection=window.getSelection();
+		if(!selection)return false;
+		const range=document.createRange();
+		const last=codes[codes.length-1];
+		range.setStart(codes[0],0);
+		range.setEnd(last,last.childNodes.length);
+		selection.removeAllRanges();
+		selection.addRange(range);
+		return true;
+	}
+
+	function currentSelectionTerminalText(){
+		const selection=window.getSelection();
+		if(!selection||!selection.rangeCount||selection.isCollapsed)return null;
+		return rangeToTerminalText(selection.getRangeAt(0));
+	}
+
+	function installTerminalSelection(){
+		if(window.__sgmlTerminalSelectionInstalled)return;
+		window.__sgmlTerminalSelectionInstalled=true;
+		document.addEventListener('keydown',event=>{
+			if(!(event.ctrlKey||event.metaKey)||event.shiftKey||event.altKey||String(event.key).toLowerCase()!=='a')return;
+			const active=document.activeElement;
+			if(active&&active.matches&&active.matches('input,textarea,select'))return;
+			const selection=window.getSelection();
+			const anchor=selection&&selection.anchorNode?(selection.anchorNode.nodeType===1?selection.anchorNode:selection.anchorNode.parentElement):null;
+			const host=(active&&active.closest&&active.closest('.sgml-term'))||(anchor&&anchor.closest&&anchor.closest('.sgml-term'));
+			if(!host)return;
+			// An editable terminal keeps the browser's own select-all inside its editor.
+			if((active&&active.closest&&active.closest('.sgml-term-editable'))||(anchor&&anchor.closest&&anchor.closest('.sgml-term-editable')))return;
+			if(selectTerminalContents(host))event.preventDefault();
+		});
+		document.addEventListener('copy',event=>{
+			const text=currentSelectionTerminalText();
+			if(text===null||!event.clipboardData)return;
+			event.clipboardData.setData('text/plain',text);
+			event.preventDefault();
+		});
+	}
+	installTerminalSelection();
+	window.sgmlSelectionText=function(range){return rangeToTerminalText(range);};
 
 	function renderTerminalOutputLines(lines,text,rules){
 		lines.replaceChildren();

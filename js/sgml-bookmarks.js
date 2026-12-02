@@ -777,7 +777,9 @@
 		if(!root||!selection||!selection.rangeCount||selection.isCollapsed)return null;
 		const range=selection.getRangeAt(0);
 		if(!root.contains(range.commonAncestorContainer))return null;
-		const text=selection.toString();
+		// A selection that touches a terminal is joined row by row, without line numbers.
+		const terminalText=typeof window.sgmlSelectionText==='function'?window.sgmlSelectionText(range):null;
+		const text=terminalText!==null&&terminalText!==undefined?terminalText:selection.toString();
 		if(!text.trim())return null;
 		return{range:range.cloneRange(),text};
 	}

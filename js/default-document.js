@@ -207,6 +207,14 @@ Hello <sgmlHolder id="txth">text here</sgmlHolder>. <sgmlHolder id="tail">defaul
 
 <sgmlPaste name="example" txth="another value" tail="second paste"/>
 
+A holder can also be an attribute value inside a tag; the inner tag does not end the outer one.
+
+<sgmlCopy name="link">
+<a href=<sgmlHolder id="url">#</sgmlHolder>><sgmlHolder id="label">Link</sgmlHolder></a>
+</sgmlCopy>
+
+<sgmlPaste name="link" url="https://example.com" label="Example site"/>
+
 ### Dictionary Matching
 
 A word can contain Markdown or SGML. Tap a linked word to highlight its definition; tap the same word again or tap this sentence elsewhere to clear the highlight.
@@ -225,7 +233,7 @@ Apple Falls
 
 ### Terminal Blocks
 
-terminalCode and terminalOutput show terminal-style text with a **Copy** button. Add runnable and a target to a code block, then use the same value in an output's connect. Run switches from source to the connected output; Stop switches back. Every terminalOutput runs its outCode whenever that output appears, even when it has no connect attribute; connected outputs run each time Run reveals them. Each script runs in an isolated worker and receives terminalPrint("text"), getCode, and (when allowInput is set) await terminalInput("Prompt: "), which returns the text submitted with Enter. maxHeight caps the scrollable terminal body; a plain number means pixels. Existing accent, style, and folding attributes still work.
+terminalCode and terminalOutput show terminal-style text with a **Copy** button. Ctrl/Cmd+A inside a terminal selects all of its lines. Add runnable and a target to a code block, then use the same value in an output's connect. Run switches from source to the connected output; Stop switches back. Every terminalOutput runs its outCode whenever that output appears (outCode adds no whitespace of its own; put \\n inside terminalPrint for a line break), even when it has no connect attribute; connected outputs run each time Run reveals them. Each script runs in an isolated worker and receives terminalPrint("text"), getCode, and (when allowInput is set) await terminalInput("Prompt: "), which returns the text submitted with Enter. maxHeight caps the scrollable terminal body; a plain number means pixels. Existing accent, style, and folding attributes still work.
 
 <terminalCode title="JavaScript" accent="#22c55e" style="#60a5fa if else function return const let for while new; #f59e0b /\\x22[^\\x22]*\\x22|'[^']*'/; #6b7280 /\\/\\/.*$/m; #c084fc /\\b\\d+(\\.\\d+)?\\b/" folding="start: [\\[{(]; end: [\\]})];">
 function grade(scores) {

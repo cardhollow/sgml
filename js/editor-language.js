@@ -263,6 +263,8 @@ window.SGML_EDITOR_LANGUAGE = {
     { trigger: "step", description: "Procedure step", insert: "<step title=\"$0\">\n  Step content.\n</step>" },
     { trigger: "sgmlCopy", description: "Store SGML without rendering it", insert: "<sgmlCopy name=\"$0\">\n  SGML to store.\n</sgmlCopy>" },
     { trigger: "sgmlPaste", description: "Render stored SGML", insert: "<sgmlPaste name=\"$0\"/>" },
+    { trigger: "sgmlPaste", description: "Render SGML stored by sgmlCopy (suggests copy names and holder ids)", insert: "<sgmlPaste name=\"$0\"/>" },
+    { trigger: "sgmlHolder", description: "Replaceable placeholder inside sgmlCopy, usable as a tag or attribute value", insert: "<sgmlHolder id=\"$0\">default</sgmlHolder>" },
     { trigger: "terminalCode", description: "Terminal code block with colors and folding", insert: "<terminalCode title=\"JavaScript\" accent=\"#22c55e\" style=\"#60a5fa if else function return const let; #f59e0b /\\x22[^\\x22]*\\x22/; #6b7280 /\\/\\/.*$/m\" folding=\"start: [\\[{(]; end: [\\]})];\">\n$0\n</terminalCode>" },
     { trigger: "terminalOutput", description: "Terminal output block (default 240px cap; add allowInput for input())", insert: "<terminalOutput title=\"Output\" accent=\"#94a3b8\" maxHeight=\"240px\" style=\"#22c55e OK; #ef4444 ERROR\">\n$0\n</terminalOutput>" },
     { trigger: "outCode", description: "Run JavaScript whenever its terminal output appears", insert: "<outCode>\n  terminalPrint(\"Hello\\n\");\n</outCode>" },

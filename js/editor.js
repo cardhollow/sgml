@@ -312,6 +312,12 @@ const Editor = (() => {
   // End of an opening tag, quote-aware but bounded so a stray "<" cannot make
   // the scan walk the whole document.
   function boundedTagEnd(text, start) {
+    // Nested-aware: an element inside an opening tag (<tag <tag1></tag1>>)
+    // does not end the outer tag. See js/sgml-tagscan.js.
+    if (window.SGMLTagScan) {
+      const found = window.SGMLTagScan.openTagEnd(text, start);
+      return found ? found.end : -1;
+    }
     const limit = Math.min(text.length, start + 1500);
     let quote = "";
     for (let i = start + 1; i < limit; i++) {
@@ -351,8 +357,10 @@ const Editor = (() => {
         cls = "str";
       } else if (raw[0] === "<" && !raw.startsWith("<!--")) {
         const end = boundedTagEnd(text, match.index);
-        tagStart = match.index;
-        tagEnd = end < 0 ? match.index + raw.length : end;
+        const nestedInOuterTag = match.index < tagEnd && tagStart >= 0;
+        if (!nestedInOuterTag) tagStart = match.index;
+        const candidateEnd = end < 0 ? match.index + raw.length : end;
+        tagEnd = nestedInOuterTag ? Math.max(tagEnd, candidateEnd) : candidateEnd;
         const nameMatch = /<\s*\/?\s*([A-Za-z][\w:-]*)/.exec(raw);
         const name = nameMatch ? nameMatch[1] : "";
         const normalizedName = name.toLowerCase();
@@ -536,6 +544,16 @@ const Editor = (() => {
   }
 
   function scanTagEnd(text, start) {
+    const found = scanTagEndEx(text, start);
+    return found ? found.end : -1;
+  }
+  // Returns { end, implicit } or null. Elements nested in an opening tag are
+  // skipped, so <tag <tag1></tag1>> is one tag, not two.
+  function scanTagEndEx(text, start) {
+    if (window.SGMLTagScan) {
+      const found = window.SGMLTagScan.openTagEnd(text, start);
+      if (found) return found;
+    }
     let quote = "";
     for (let i = start + 1; i < text.length; i++) {
       const ch = text[i];
@@ -545,9 +563,9 @@ const Editor = (() => {
         continue;
       }
       if (ch === "'" || ch === '"') quote = ch;
-      else if (ch === ">") return i + 1;
+      else if (ch === ">") return { end: i + 1, implicit: false };
     }
-    return -1;
+    return null;
   }
 
   function lineBounds(text, offset) {
@@ -653,9 +671,10 @@ const Editor = (() => {
         i = text.startsWith("<!--", i) || text.startsWith("<![CDATA[", i) ? close + 3 : close + 1;
         continue;
       }
-      const tagEnd = scanTagEnd(text, i);
-      if (tagEnd < 0) break;
-      const raw = text.slice(i, tagEnd);
+      const tagScan = scanTagEndEx(text, i);
+      if (!tagScan) break;
+      const tagEnd = tagScan.end;
+      const raw = tagScan.implicit ? text.slice(i, tagEnd) + ">" : text.slice(i, tagEnd);
       const parsed = /^<\s*(\/?)\s*([A-Za-z][\w:-]*)\b([\s\S]*?)>$/.exec(raw);
       if (!parsed) { i = tagEnd; continue; }
       const closing = parsed[1] === "/";
@@ -1574,6 +1593,106 @@ const Editor = (() => {
     return { candidates, replaceStart: wordStart, replaceEnd: caret };
   }
   function rangeStartForJS(text, caret, range) { return range ? range.bodyStart : caret; }
+  // ---- Document-aware suggestions ---------------------------------------
+  // Names that only exist in the document itself: sgmlCopy names, the ids of
+  // their sgmlHolders, and terminalCode targets.
+  function documentCopies(text) {
+    const copies = new Map();
+    const open = /<sgmlCopy\b/gi;
+    let match;
+    while ((match = open.exec(text)) !== null) {
+      const end = window.SGMLTagScan ? window.SGMLTagScan.elementEnd(text, match.index) : match.index;
+      const tagEnd = window.SGMLTagScan ? window.SGMLTagScan.openTagEnd(text, match.index) : null;
+      if (!tagEnd) continue;
+      const head = text.slice(match.index, tagEnd.end);
+      const nameMatch = /\bname\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(head);
+      if (!nameMatch) continue;
+      const name = (nameMatch[1] !== undefined ? nameMatch[1] : nameMatch[2]).trim();
+      if (!name || copies.has(name)) continue;
+      const body = text.slice(tagEnd.end, Math.max(tagEnd.end, end));
+      const holders = new Map();
+      const holderPattern = /<sgmlHolder\b[^>]*?\bid\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/sgmlHolder\s*>/gi;
+      let holder;
+      while ((holder = holderPattern.exec(body)) !== null) {
+        const id = (holder[1] !== undefined ? holder[1] : holder[2]).trim();
+        if (id && !holders.has(id)) holders.set(id, holder[3].replace(/\s+/g, " ").trim());
+      }
+      copies.set(name, { holders, line: text.slice(0, match.index).split("\n").length });
+    }
+    return copies;
+  }
+  function documentTargets(text) {
+    const targets = new Map();
+    const pattern = /<terminalCode\b[^>]*?\btarget\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+    let match;
+    while ((match = pattern.exec(text)) !== null) {
+      const name = (match[1] !== undefined ? match[1] : match[2]).trim();
+      if (name && !targets.has(name)) targets.set(name, text.slice(0, match.index).split("\n").length);
+    }
+    return targets;
+  }
+  // Attribute names already present in the opening tag text (after the tag
+  // name). Quoted values and nested elements are blanked first.
+  function attributesWritten(rest) {
+    const cleaned = String(rest || "")
+      .replace(/"[^"]*"|'[^']*'/g, '""')
+      .replace(/<[^<>]*>?/g, " ");
+    const used = new Set();
+    const pattern = /(?:^|\s)([A-Za-z_][\w:-]*)(?=\s*(?:=|:)|\s|\/|$)/g;
+    let match;
+    const body = cleaned.replace(/\s+$/, m => m);
+    while ((match = pattern.exec(body)) !== null) {
+      // The word still being typed at the end is not "written" yet.
+      if (match.index + match[0].length === body.length && !/\s$/.test(String(rest || ""))) continue;
+      used.add(match[1].toLowerCase());
+    }
+    return used;
+  }
+  function holderAttributeCompletions(text, afterOpen, used) {
+    const nameMatch = /\bname\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(afterOpen);
+    if (!nameMatch) return [];
+    const copy = documentCopies(text).get((nameMatch[1] !== undefined ? nameMatch[1] : nameMatch[2]).trim());
+    if (!copy) return [];
+    return [...copy.holders.entries()].filter(([id]) => !used.has(id.toLowerCase())).map(([id, fallback]) => ({
+      m: id, insert: id + '="$0"', k: "attr", rank: -50,
+      d: "Replaces <sgmlHolder id=\"" + id + "\">" + (fallback ? " (default: " + fallback.slice(0, 40) + ")" : "")
+    }));
+  }
+  // Value completion for attributes whose values live in the document.
+  function documentValueCompletions(text, caret, ctx) {
+    const none = { matched: false, candidates: [] };
+    if (!ctx || !ctx.inTag) return none;
+    const tag = String(ctx.tagName || "").toLowerCase();
+    const afterOpen = text.slice(ctx.tagStart, caret);
+    let attr = "", partial = "", quoted = false;
+    if (ctx.quote) {
+      const valueStart = afterOpen.lastIndexOf(ctx.quote) + 1;
+      const head = /(?:^|\s)([A-Za-z_][\w-]*)\s*=\s*$/.exec(afterOpen.slice(0, valueStart - 1));
+      if (!head) return none;
+      attr = head[1].toLowerCase(); partial = afterOpen.slice(valueStart); quoted = true;
+    } else {
+      const head = /(?:^|\s)([A-Za-z_][\w-]*)\s*=\s*([^\s"'<>=]*)$/.exec(afterOpen);
+      if (!head) return none;
+      attr = head[1].toLowerCase(); partial = head[2];
+    }
+    let entries = null;
+    if (tag === "sgmlpaste" && attr === "name") {
+      entries = [...documentCopies(text).entries()].map(([name, info]) => ({
+        name, description: "sgmlCopy on line " + info.line + (info.holders.size ? " · holders: " + [...info.holders.keys()].join(", ") : "")
+      }));
+    } else if (tag === "terminaloutput" && attr === "connect") {
+      entries = [...documentTargets(text).entries()].map(([name, line]) => ({ name, description: "terminalCode target on line " + line }));
+    }
+    if (!entries) return none;
+    const lower = partial.toLowerCase();
+    const after = text[caret] || "";
+    const candidates = entries.filter(item => item.name.toLowerCase().startsWith(lower) || item.name.toLowerCase().includes(lower)).map(item => ({
+      m: item.name, d: item.description, k: "value", dynamic: true,
+      insert: quoted ? item.name + (after === ctx.quote ? "" : ctx.quote) : '"' + item.name + '"'
+    }));
+    return { matched: true, candidates, replaceStart: caret - partial.length };
+  }
+
   function getCandidates(force) {
     const text = value();
     const caret = ta.selectionStart;
@@ -1582,9 +1701,12 @@ const Editor = (() => {
     const linePrefix = prefix.slice(lastLineStart);
     const startWord = wordStartAt(text, caret);
     const word = text.slice(startWord, caret);
-    const lastOpen = prefix.lastIndexOf("<");
-    const lastClose = prefix.lastIndexOf(">");
-    const insideTag = lastOpen > lastClose;
+    // Nested-aware context: knows that <tag <tag1></tag1>> is still one tag
+    // being written, and tracks which elements are still open.
+    const ctx = window.SGMLTagScan ? window.SGMLTagScan.contextAt(text, caret) : null;
+    const lastOpenNaive = prefix.lastIndexOf("<");
+    const lastOpen = ctx ? (ctx.inTag ? ctx.tagStart : -1) : lastOpenNaive;
+    const insideTag = ctx ? ctx.inTag : lastOpenNaive > prefix.lastIndexOf(">");
     const context = getContextCompletions(prefix);
     const jsRange = findJSRangeAtCaret(text, caret);
     let candidates = [];
@@ -1601,7 +1723,14 @@ const Editor = (() => {
       replaceEnd = jsResult.replaceEnd;
     } else if (context.matched) {
       candidates = context.candidates;
-    } else if (insideStringOrComment(prefix)) {
+    } else if (ctx && (ctx.inComment || (ctx.inTag && ctx.quote)) && !documentValueCompletions(text, caret, ctx).matched) {
+      return { candidates: [], replaceStart, replaceEnd };
+    } else if (ctx && ctx.inTag && documentValueCompletions(text, caret, ctx).matched) {
+      const dynamic = documentValueCompletions(text, caret, ctx);
+      candidates = dynamic.candidates;
+      replaceStart = dynamic.replaceStart;
+      replaceEnd = caret;
+    } else if (!ctx && insideStringOrComment(prefix)) {
       return { candidates: [], replaceStart, replaceEnd };
     } else if (insideTag) {
       const afterOpen = prefix.slice(lastOpen);
@@ -1610,7 +1739,24 @@ const Editor = (() => {
       const tagName = tagNameMatch ? tagNameMatch[1] : "";
       const isClosing = /^<\s*\//.test(afterOpen);
       const snippet = tagName ? SNIPPET_MAP.get(tagName.toLowerCase()) : null;
-      if (partialTagName) {
+      if (partialTagName && isClosing && ctx && ctx.openElements.length) {
+        // </ : offer the elements that are actually still open, innermost
+        // first, and finish the tag with ">".
+        const seen = new Set();
+        candidates = [];
+        for (let k = ctx.openElements.length - 1; k >= 0; k--) {
+          const open = ctx.openElements[k];
+          const key = open.name.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const line = text.slice(0, open.start).split("\n").length;
+          candidates.push({
+            m: open.name, insert: open.name + ">", k: "close", rank: -100 + candidates.length,
+            d: (k === ctx.openElements.length - 1 ? "Close the innermost open tag" : "Close an outer open tag") + " (opened on line " + line + ")",
+            preview: "</" + open.name + ">", replaceStart: startWord, replaceEnd: caret
+          });
+        }
+      } else if (partialTagName) {
         candidates = TAGS.filter(tag => !(isClosing && tag.isIcon)).map(tag => {
           const matchingSnippet = SNIPPET_MAP.get(String(tag.name).toLowerCase());
           const iconSuggestion = tag.isIcon && typeof window.getSGMLIconSuggestion === "function"
@@ -1631,7 +1777,7 @@ const Editor = (() => {
         // Questionnaire bodies have their own grammar. Do not offer generic
         // HTML-style attributes while the user is writing the question body.
         candidates = [];
-      } else if (!/["'`][^"'`]*$/.test(afterOpen.slice(tagNameMatch ? tagNameMatch[0].length : 0))) {
+      } else if (ctx ? !ctx.quote : !/["'`][^"'`]*$/.test(afterOpen.slice(tagNameMatch ? tagNameMatch[0].length : 0))) {
         const allowed = TAG_ATTR_MAP.get(String(tagName).toLowerCase());
         const attrDefs = allowed ? allowed.map(name => {
           const existing = ATTR_MAP.get(String(name).toLowerCase());
@@ -1653,6 +1799,12 @@ const Editor = (() => {
           else if (xmlAttributeTags.has(String(tagName).toLowerCase())) candidate.insert = attrName + "=";
           return candidate;
         });
+        // Attributes that are already written in this tag are not offered again.
+        const used = attributesWritten(afterOpen.slice(tagNameMatch ? tagNameMatch[0].length : 0));
+        candidates = candidates.filter(item => !used.has(String(item.m).toLowerCase()));
+        if (String(tagName).toLowerCase() === "sgmlpaste") {
+          candidates = holderAttributeCompletions(text, afterOpen, used).concat(candidates);
+        }
         const emptyParameter = /(?:^|\s)([A-Za-z_][\w-]*)\s*:\s*$/.exec(linePrefix);
         if (emptyParameter && ["case", "shuffle", "inorder", "controls", "autoplay", "loop", "muted", "required", "disabled"].includes(emptyParameter[1].toLowerCase())) {
           const booleans = (LANG.values || {}).booleans || [];
@@ -1689,7 +1841,7 @@ const Editor = (() => {
     // A value completion immediately after a colon is useful even when there is
     // no partial word yet, while ordinary empty prefixes stay quiet.
     const jsMemberContext = !!jsRange && /(?:\.|\?\.)\s*$/.test(prefix.slice(rangeStartForJS(text, caret, jsRange), caret));
-    if (!force && !word && !context.matched && !(insideTag && linePrefix.endsWith("<")) && !jsMemberContext) candidates = [];
+    if (!force && !word && !context.matched && !(insideTag && (linePrefix.endsWith("<") || linePrefix.endsWith("</"))) && !jsMemberContext && !(candidates.length && candidates[0].dynamic)) candidates = [];
 
     const lower = word.toLowerCase();
     const unique = new Map();
@@ -1701,6 +1853,7 @@ const Editor = (() => {
     }
     const output = [...unique.values()];
     output.sort((a, b) => {
+      if ((a.rank || 0) !== (b.rank || 0)) return (a.rank || 0) - (b.rank || 0);
       const am = String(a.m).toLowerCase(), bm = String(b.m).toLowerCase();
       const as = word && am.startsWith(lower) ? 0 : 1;
       const bs = word && bm.startsWith(lower) ? 0 : 1;

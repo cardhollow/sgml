@@ -1395,3 +1395,10 @@ body.sgml-kb-open{padding-bottom:calc(16px + var(--sgml-kb,0px))}
 .sgml-graph-info[hidden]{display:none}
 .sgml-graph-info span{flex:1;min-width:0;overflow-wrap:anywhere}
 .sgml-graph-info button{flex:none;width:26px;height:26px;padding:0;font-size:16px;line-height:1;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;opacity:.7}
+
+/* Terminal selection: one connected block of text (select all, drag, copy) */
+.sgml-term-body,.sgml-term-lines,.sgml-term-row,.sgml-term-text{-webkit-user-select:text;user-select:text}
+.sgml-term-gutter,.sgml-term-pill,.sgml-term-head{-webkit-user-select:none;user-select:none}
+.sgml-term-copy,.sgml-term-run,.sgml-term-stop{-webkit-user-select:none;user-select:none}
+.sgml-term-body ::selection{background:color-mix(in srgb,var(--term-accent) 45%,transparent);color:inherit}
+.sgml-term-gutter::selection,.sgml-term-gutter *::selection{background:transparent}

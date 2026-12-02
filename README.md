@@ -1,4 +1,4 @@
-# SGML Viewer — Version 13.4
+# SGML Viewer — Version 13.5
 
 A browser-based viewer and editor for Study Guide Markup Language (SGML) documents. The app is organized into a separate HTML entry point, stylesheet, and small groups of JavaScript files.
 
@@ -9,6 +9,19 @@ A browser-based viewer and editor for Study Guide Markup Language (SGML) documen
 - Open the viewer once while online before expecting it to work offline for the first time. A browser cannot cache resources that it has never downloaded.
 - Resource updates use a shared cache and migrate the previous viewer cache before replacing old entries. A resource that cannot be downloaded does not erase its previously cached copy.
 - Offline fallback covers the viewer and its same-origin resources. Importing a new remote SGML URL or a Google Drive file still requires a network connection, unless the content was already imported and saved in this browser.
+
+## v13.5 changes
+
+- **`outCode` produces no whitespace.** The `<outCode>` tag is removed together with the spaces, tabs and line breaks around it, and its script source is trimmed. A `terminalOutput` that holds only an `outCode` starts completely empty, so the first `terminalPrint` lands on the first line. Add `\\n` inside the script when you want a line break.
+- **Tags inside tags.** An element may sit inside an opening tag, for example `<tag attr=<sgmlHolder id="a">fallback</sgmlHolder>>` or `<tag <tag1></tag1>>`. The `>` of the inner tag no longer ends the outer one. This works in `sgmlCopy` / `sgmlHolder` / `sgmlPaste`, in editor coloring, in folding and in suggestions. An opening tag that is never closed with `>` but is followed by its own closing tag (`<tag <tag1></tag1></tag>`) is ended at that closing tag. New file `js/sgml-tagscan.js` holds this rule in one place.
+- **Suggestions rebuilt.** The editor now knows which tag you are inside (nested tags included) and which elements are still open.
+  - After `</` it offers the elements that are actually open, innermost first, and completes the `>`.
+  - Attributes already written in the tag are not offered again.
+  - `<sgmlPaste name="` suggests the `sgmlCopy` names in the document; once a name is given, the holder ids of that copy are suggested as attributes (`id="..."`).
+  - `<terminalOutput connect="` suggests the `target` names of the `terminalCode` blocks in the document.
+  - An apostrophe or quote in ordinary prose no longer switches suggestions off.
+  - New snippets: `sgmlPaste` and `sgmlHolder`.
+- **Terminal selection.** Terminal lines now behave as one block of text. Ctrl/Cmd+A inside a terminal selects every line of that terminal, and copying a selection (keyboard, the selection menu, or Select all) joins the rows with line breaks and leaves out line numbers, fold buttons and the placeholder used for empty lines.
 
 ## v13.4 changes
 
@@ -63,6 +76,7 @@ sgml-main/
     ├── sgml-bookmarks.js   # <bookmark/> side tabs, sgmlBookmarks storage, custom selection menu
     ├── sgml-extensions.js  # procedure/step, sgmlCopy/sgmlPaste/sgmlHolder, terminalCode/terminalOutput
     ├── sgml-graphs.js      # graph (pan/pinch), chart, diagram
+    ├── sgml-tagscan.js     # Nested-aware tag scanner shared by the editor and extensions
     ├── editor-language.js  # SGML syntax and suggestion configuration
     ├── editor.js           # Native textarea editor and completion engine
     └── sgml-renderer.js    # SGML parsing and rendering
@@ -332,7 +346,7 @@ The deck uses the existing flashcard interaction and scoring controls. Markdown 
 Implemented in `js/sgml-extensions.js`. Full reference: **Documentation**, section 8b.
 
 - `<procedure type="tutorial|wizard|solution" title="..." accent="#hex">` with `<step title="...">` children. The type is shown as an icon in the header. Tutorial is a guide to read: collapsible steps, a progress bar that follows your scroll position, an Outline jump list and Collapse/Expand all (`collapsed="true"` starts it folded). Wizard shows one step at a time with a progress bar, a scrollable Steps list instead of one button per step (so 100+ steps stay compact), and Back/Next/Finish docked under the step. Solution reveals steps one by one with its Show controls docked under the steps. Use the checklist component for tick-off tasks.
-- `<sgmlCopy name="x">...</sgmlCopy>` stores SGML and renders nothing; everything inside is skipped, including `<js>`. `<sgmlPaste name="x"/>` renders the stored SGML normally (a pasted `<js>` runs). Copies are collected before pastes, so a paste may come first; the first copy with a name wins; circular pastes show an error. A `<sgmlHolder id="x">default</sgmlHolder>` inside a copy is replaced by the matching `x="value"` attribute on each paste. Holders can be repeated and each paste instance gets its own values.
+- `<sgmlCopy name="x">...</sgmlCopy>` stores SGML and renders nothing; everything inside is skipped, including `<js>`. `<sgmlPaste name="x"/>` renders the stored SGML normally (a pasted `<js>` runs). Copies are collected before pastes, so a paste may come first; the first copy with a name wins; circular pastes show an error. A `<sgmlHolder id="x">default</sgmlHolder>` inside a copy is replaced by the matching `x="value"` attribute on each paste. Holders can be repeated and each paste instance gets its own values. A holder may also be used as an attribute value inside a tag, such as `<tag attr=<sgmlHolder id="a">x</sgmlHolder>>`.
 - `<terminalCode title accent style folding runnable target maxHeight editable suggestion>` and `<terminalOutput title accent style connect addCode allowInput maxHeight>` show terminal-style text with Copy buttons and scrollable bodies. `editable` makes the displayed source editable while retaining the same syntax coloring, live folding, gutter, and terminal layout as a read-only code block; changes are temporary and do not modify the SGML source. `suggestion` accepts a JSON array of `{ "text": "...", "subtitle": "...", "insert": "..." }` items (or one `text|subtitle|insert` item per line). The suggestion text is displayed as the title, subtitle as its explanation, and insert as the source placed into the editor. Type to filter, press Ctrl+Space to show all, use the arrow keys to select, and Enter/Tab to insert. `$0` marks the caret position inside inserted source. Both terminal tags preserve spaces, tabs, blank lines, and line breaks exactly. `outCode` is removed without adding spacing of its own. Set `runnable` on code and give it a `target`; set the same value on the output's `connect`. Run hides the source and reveals connected output; Stop cancels workers, hides output and restores the source. Put executable JavaScript inside `<outCode>` within any terminal output. It runs whenever that output is created or shown again: unconnected outputs execute immediately, while connected outputs execute each time Run reveals them. Each output's scripts run as separate asynchronous IIFEs in a dedicated Web Worker and receive `terminalPrint(value)` (appends without a newline) and `getCode` (the raw connected source string, or an empty string when unconnected). Use `\n` in a printed string for a line break. `addCode` includes the connected source at the beginning of the displayed output. Add `allowInput` to an output to enable `await terminalInput("Prompt: ")`; it displays an editable terminal line, focuses its caret, and resolves to the submitted text when Enter is pressed. The entered line is echoed in the output. `maxHeight` accepts CSS max-height values (a plain number means pixels) and caps either terminal body; both bodies scroll in both directions. The editor output snippet suggests `maxHeight="240px"`, but that is not a forced default. In the editor, `<outCode>` reuses the JavaScript highlighting, folding, and autocomplete behavior of `<js>`, with `terminalPrint`, `terminalInput`, and `getCode` included as terminal-specific completions. Do not run code you do not trust. Existing `style="#hex word word /regex/flags; #hex ..."` highlighting (leftmost match wins) and `folding="start: regex; end: regex; collapsed: all"` behavior are unchanged: brackets are paired by type and nesting, strings/comments/regex literals are ignored unless `ignore: none;` is set, and `collapsed` can use `all`, line numbers/ranges, or a regex.
 - Attribute values end at the next matching quote, with no backslash escapes. Use `\x22` / `\x27` for quotes inside a regex.
 

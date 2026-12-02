@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'sgml-viewer-cache-v47';
+const CACHE_NAME = 'sgml-viewer-cache-v48';
 const STAGING_CACHE_PREFIX = 'sgml-viewer-staging-v31-';
 const SHARE_CACHE_NAME = 'sgml-viewer-share-v1';
 const CONVERTER_CACHE_NAME = 'sgml-viewer-converters-v1';
@@ -22,6 +22,7 @@ const APP_SHELL = [
   './icon-192.png',
   './icon-512.png',
   './js/sgml-icons.js',
+  './js/sgml-tagscan.js',
   './js/editor-language.js',
   './js/editor.js',
   './js/app-state.js',

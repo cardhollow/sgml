@@ -526,6 +526,16 @@ Apple Falls
 &lt;sgmlPaste name="example" txth="sgmlhere"/&gt;
 &lt;sgmlPaste name="example" txth="another value"/&gt;</pre>
 
+
+  <h3>Tags inside tags</h3>
+  <p>An element can sit inside an opening tag. The <code>&gt;</code> of the inner tag does not end the outer tag, so a placeholder can be an attribute value:</p>
+  <pre>&lt;sgmlCopy name="link"&gt;
+  &lt;a href=&lt;sgmlHolder id="url"&gt;#&lt;/sgmlHolder&gt;&gt;&lt;sgmlHolder id="label"&gt;Link&lt;/sgmlHolder&gt;&lt;/a&gt;
+&lt;/sgmlCopy&gt;
+
+&lt;sgmlPaste name="link" url="https://example.com" label="Example"/&gt;</pre>
+  <p>The same rule applies to <code>&lt;tag &lt;tag1&gt;&lt;/tag1&gt;&gt;</code>. If an opening tag is never closed with <code>&gt;</code> but its own closing tag follows (<code>&lt;tag &lt;tag1&gt;&lt;/tag1&gt;&lt;/tag&gt;</code>), the opening tag ends at that closing tag. Quoted values are still skipped, so a <code>&gt;</code> inside quotes never ends a tag.</p>
+
   <h3>Procedures — <code>procedure</code> and <code>step</code></h3>
   <pre>&lt;procedure type="wizard" title="Make a deck"&gt;
   Optional introduction text.
@@ -569,7 +579,7 @@ const values = [2, 4, 6];
   <p>Ordinary terminal contents are literal text: they are not parsed as SGML, Markdown, or JavaScript. <code>outCode</code> is removed from the visible text and executed whenever its <code>terminalOutput</code> appears. It does not require a connected or runnable <code>terminalCode</code>.</p>
   <p>Add the bare boolean attribute <code>editable</code> to <code>terminalCode</code> to make the displayed source editable without changing the terminal's normal appearance or behavior. Editable source keeps the same syntax coloring from <code>style</code>, fold controls from <code>folding</code>, line-number gutter, scroll behavior, Copy button, and terminal formatting as a read-only code block. Fold regions are recalculated as the source changes. Edits stay in that rendered instance only; they do not modify the original SGML document, and reloading the document restores the saved source. Use normal text selection and clipboard shortcuts, Enter for a new line, Tab for indentation, and Ctrl+Z / Ctrl+Y for local undo and redo.</p>
   <p>The optional <code>suggestion</code> attribute defines custom completions for an editable code block. Each suggestion has three fields: <code>text</code> is the title shown in the list, <code>subtitle</code> is the explanation shown below it, and <code>insert</code> is the source text placed into the editor. Use JSON in a single-quoted SGML attribute so JSON keys and strings can use double quotes. Type part of a suggestion's text to filter the list, or press <code>Ctrl+Space</code> to show all suggestions. Use <code>ArrowUp</code>/<code>ArrowDown</code> to select and <code>Enter</code> or <code>Tab</code> to insert. The special marker <code>$0</code> in <code>insert</code> is removed and becomes the caret position after insertion. A readable shorthand is also supported, with one suggestion per line in the form <code>text|subtitle|inserted source</code>.</p>
-  <p><code>terminalCode</code> and <code>terminalOutput</code> preserve source whitespace, including repeated spaces, tabs, blank lines, and line breaks. Newlines appear as separate terminal lines. Removing an <code>outCode</code> element removes the tag and its executable body only; it does not add replacement whitespace or trim the surrounding terminal text.</p>
+  <p><code>terminalCode</code> and <code>terminalOutput</code> preserve source whitespace, including repeated spaces, tabs, blank lines, and line breaks. Newlines appear as separate terminal lines. <code>outCode</code> produces no whitespace: the tag is removed together with the spaces, tabs and line breaks around it, and its script is trimmed. A <code>terminalOutput</code> that contains only an <code>outCode</code> starts completely empty, so the first <code>terminalPrint</code> is the first thing on the first line. Put <code>\n</code> in the script when you want a line break.</p>
   <pre>&lt;terminalCode editable
   style="#60a5fa function const return; #f59e0b /\x22[^\x22]*\x22/"
   folding="start: [\[{(]; end: [\]})];"
@@ -593,9 +603,10 @@ function greet(name) {
     leading spaces
 \tindented with a tab
 
-&lt;outCode&gt;terminalPrint("generated");&lt;/outCode&gt;
+&lt;outCode&gt;terminalPrint("generated\n");&lt;/outCode&gt;
 After the script
 &lt;/terminalOutput&gt;</pre>
+    <p><strong>Selecting and copying terminal text.</strong> Each terminal is one block of text. Press Ctrl/Cmd+A while a terminal is focused (or after tapping inside it) to select every line of that terminal. Copying a selection that touches a terminal, whether with the keyboard, the selection menu, or Select all, joins the rows with line breaks and leaves out line numbers, fold buttons and the placeholder used for empty lines. In an editable terminal, Select all uses the browser's own editor selection.</p>
   <p>In the editor, <code>outCode</code> uses the same JavaScript syntax coloring, block folding, and code completions as <code>js</code>. Its completion list also includes the terminal-specific <code>terminalPrint</code>, <code>terminalInput</code>, and <code>getCode</code> built-ins.</p>
   <ul>
     <li><code>runnable</code> adds a <strong>Run</strong> button to <code>terminalCode</code>. <code>target</code> gives that code block its connection name.</li>
@@ -739,6 +750,10 @@ $$</pre>
     <li>Typing a component prefix can suggest templates for <code>encircle</code>, <code>info</code>, <code>badge</code>, <code>x</code>, <code>arrow</code>, <code>spoiler</code>, <code>ref</code>, <code>js</code>, trees, timelines, question blocks, structured flashcards, notebook callouts, checklists, glossaries, quick-review grids, Cornell notes, and the complete <code>ico</code> icon registry.</li>
     <li>For <code>st</code>, the editor can suggest <code>display</code> values such as <code>inline</code>, <code>inline-block</code>, and <code>block</code>. For <code>arrow</code>, it can suggest the common direction values <code>0</code>, <code>90</code>, <code>180</code>, and <code>270</code>.</li>
     <li>Inside a tag, attributes such as <code>title:</code>, <code>bg:</code>, and <code>col:</code> can be suggested for compact SGML components. The XML-style notebook components suggest equals-sign attributes such as <code>title="..."</code>, <code>accent="#2563eb"</code>, <code>icon="..."</code>, and <code>shuffle="true"</code>. Color suggestions use hexadecimal values.</li>
+    <li><strong>Closing tags.</strong> After <code>&lt;/</code> the list shows the elements that are actually still open, innermost first, and completes the <code>&gt;</code>. Nested tags such as <code>&lt;tag &lt;tag1&gt;&lt;/tag1&gt;&gt;</code> are understood.</li>
+    <li><strong>Attributes already written</strong> in the tag are not offered again.</li>
+    <li><strong>Names from your document.</strong> <code>&lt;sgmlPaste name="</code> suggests the <code>sgmlCopy</code> names in the document. After a name is chosen, that copy's <code>sgmlHolder</code> ids are suggested as attributes. <code>&lt;terminalOutput connect="</code> suggests the <code>target</code> names of your <code>terminalCode</code> blocks.</li>
+    <li>An apostrophe or quote inside ordinary prose (such as <em>don't</em>) does not stop suggestions. Snippets exist for <code>sgmlPaste</code> and <code>sgmlHolder</code>.</li>
     <li>Question properties can suggest values like <code>true</code>, <code>false</code>, <code>order</code>, counts, and zero-based answer indexes.</li>
     <li>Use <strong>Find</strong>, <strong>Replace</strong>, <strong>Go to line</strong>, and <strong>Suggest</strong> for larger documents. The editor also supports indentation, bracket pairing, and syntax-aware templates.</li>
   </ul>

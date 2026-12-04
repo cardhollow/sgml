@@ -7,6 +7,22 @@
 	<link rel="manifest" href="./manifest.json"/>
 	<meta name="theme-color" content="#ffffff"/>
 	<link rel="stylesheet" href="./style.css"/>
+	<!-- Embed mode (?embed): hide the header before first paint, independent of style.css. -->
+	<script>
+		(function(){try{
+			var on=false;
+			new URLSearchParams(location.search).forEach(function(v,k){
+				if(k.toLowerCase()==='embed')on=!/^(?:false|0|no|off)$/i.test(String(v).trim());
+			});
+			if(on){
+				document.documentElement.classList.add('sgml-embed');
+				var st=document.createElement('style');
+				st.id='sgml-embed-inline-style';
+				st.textContent='.sgml-toolbar,#editor-drawer,#sgml-current-name,#pwa-install-banner'.split(',').map(function(s){return 'html.sgml-embed '+s}).join(',')+'{display:none!important}';
+				document.head.appendChild(st);
+			}
+		}catch(e){}})();
+	</script>
 </head>
 <body>
 	<div id="sgml-toast-wrap">

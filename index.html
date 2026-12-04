@@ -3,7 +3,7 @@
 <head>
 	<meta charset="utf-8"/>
 	<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
-	<title>SGML Viewer v13.6</title>
+	<title>SGML Viewer v13.7</title>
 	<link rel="manifest" href="./manifest.json"/>
 	<meta name="theme-color" content="#ffffff"/>
 	<link rel="stylesheet" href="./style.css"/>
@@ -58,7 +58,7 @@
 			<button id="closeSearch" title="Close search">×</button><span class="dim" id="findStatus"></span>
 		</div>
 		<div hidden id="gotoBar"><label for="gotoLine">Go to line</label><input aria-label="Line number" autocomplete="off" id="gotoLine" inputmode="numeric" spellcheck="false" type="text"/><button id="gotoGo" type="button">Go</button><button id="gotoClose" type="button">Cancel</button><span class="dim" id="gotoStatus"></span></div>
-		<div id="ed" class="sgml-native-editor"><div id="highlight" aria-hidden="true"></div><div id="editor-gutter"></div><textarea autocapitalize="off" autocomplete="off" autocorrect="off" id="ta" inputmode="text" spellcheck="false" wrap="off" aria-label="SGML code editor"></textarea><div id="pop" role="listbox" aria-label="SGML code suggestions"></div></div>
+		<div id="ed" class="sgml-native-editor"><div id="highlight" aria-hidden="true"></div><div id="editor-gutter"></div><textarea autocapitalize="off" autocomplete="off" autocorrect="off" id="ta" inputmode="text" spellcheck="false" wrap="off" aria-label="SGML code editor"></textarea><div id="color-deco" aria-label="Color swatches"><div id="color-deco-layer"></div></div><div id="pop" role="listbox" aria-label="SGML code suggestions"></div></div>
 		<div class="sgml-editor-foot"><span id="pos"></span><span>Gutter arrows fold blocks · Find · Replace · Go to line · Ctrl+Z undo · Suggest</span></div>
 		<div class="sgml-editor-actions"><button class="btn-submit" onclick="loadSGMLFromEditor()">Render SGML</button><button onclick="loadDefaultSample()">Load Sample</button><button onclick="toggleEditor()">Close Editor</button></div>
 	</div>
@@ -127,11 +127,13 @@
 	<script src="./js/sgml-icons.js"></script>
 	<script src="./js/sgml-tagscan.js"></script>
 	<script src="./js/editor-language.js"></script>
+	<script src="./js/color-picker.js"></script>
 	<script src="./js/editor.js"></script>
 	<script src="./js/app-state.js"></script>
 	<script src="./js/sgml-extensions.js"></script>
 	<script src="./js/vector-sgml.js"></script>
 	<script src="./js/sgml-graphs.js"></script>
+	<script src="./js/sgml-loader.js"></script>
 	<script src="./js/sgml-renderer.js"></script>
 	<script src="./js/sgml-bookmarks.js"></script>
 	<script src="./js/file-converter.js"></script>

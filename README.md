@@ -1,4 +1,4 @@
-# SGML Viewer — Version 13.6
+# SGML Viewer — Version 13.7
 
 A browser-based viewer and editor for Study Guide Markup Language (SGML) documents. The app is organized into a separate HTML entry point, stylesheet, and small groups of JavaScript files.
 
@@ -9,6 +9,23 @@ A browser-based viewer and editor for Study Guide Markup Language (SGML) documen
 - Open the viewer once while online before expecting it to work offline for the first time. A browser cannot cache resources that it has never downloaded.
 - Resource updates use a shared cache and migrate the previous viewer cache before replacing old entries. A resource that cannot be downloaded does not erase its previously cached copy.
 - Offline fallback covers the viewer and its same-origin resources. Importing a new remote SGML URL or a Google Drive file still requires a network connection, unless the content was already imported and saved in this browser.
+
+## v13.8 changes
+
+- **Loading screen inside the viewer.** While a document loads or re-renders, the viewer (and only the viewer) is covered by a centered *LOADING SGML* screen with a jumping, studying student, a progress bar and a percentage. Code: `js/sgml-loader.js` (`window.SGMLLoader`), staged rendering in `renderSGML()` (`js/sgml-renderer.js`); `renderSGMLSync()` keeps the old one-step behavior. Respects reduced-motion.
+  - **No freezing:** the screen animates with `transform`/`opacity` only (compositor thread), and rendering is cut into small steps (`prepareSGMLRenderSteps`, `initializeSGMLTargetSteps`) with a repaint between each, and the screen waits for MathJax. The longest single block of work dropped from ~150 ms to ~70 ms in my test.
+- **Color picker has Apply and Cancel.** The picker now previews only; the document changes once, when you press **Apply** (one undo step). **Cancel**, Escape or a tap outside discards the edit. Switching HEX / RGB / HSL no longer rewrites the text, so nothing can be left behind or half replaced. The color is located in the real source before it is replaced, so it also works next to folded blocks.
+- **Phones:** the picker is a bottom sheet that sits above the on-screen keyboard, with large fields and buttons. The keyboard is put away when it opens, and the color's line is scrolled above the sheet.
+- **Swatches no longer cover text.** When there is no blank cell beside a color, the swatch becomes a thin chip in the gap above the color instead of covering a character.
+- **`<sgmlPaste>` inside a tag:** a paste used as an unquoted attribute value (`<notebox title=<sgmlPaste name="t"/>>`) is now kept as one value, so multi-word text is no longer cut at the first space.
+
+## v13.7 changes
+
+- **Color decorators and color picker in the editor.** Every color in the source gets a small swatch beside it: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`, and CSS color names after a color-like key (`col`, `bg`, `color`, `fill`, `stroke`, `accent`, `background`, ...). Press a swatch to open a floating picker with a saturation/brightness area, hue and opacity sliders, a HEX / RGB / HSL switch with editable fields, a button that restores the original color, and an eyedropper where the browser supports one.
+  - The color is rewritten in the notation you used (`#fff` stays short when it can, `rgba(1,2,3,.5)` keeps its comma style, `rgb(0 0 0 / 50%)` keeps its slash syntax). Nothing changes until you actually move a control.
+  - A whole picker session is one undo step.
+  - The text and caret never move: swatches are drawn in a separate layer above the textarea and sit in a blank character next to the color when there is one. Only visible lines get swatches, so long documents stay fast. Anchors such as `href="#abc"`, `url(#id)` and entities such as `&#123;` are not treated as colors.
+  - Code: new file `js/color-picker.js` (`window.SGMLColor`: `scan`, `parse`, `formatColor`, `openPicker`); the swatch layer and the edit/undo glue are in `js/editor.js` (search for "Color decorators").
 
 ## v13.6 changes
 

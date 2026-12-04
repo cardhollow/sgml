@@ -215,6 +215,25 @@ A holder can also be an attribute value inside a tag; the inner tag does not end
 
 <sgmlPaste name="link" url="https://example.com" label="Example site"/>
 
+Everything inside \`<sgmlCopy>\` is **raw text**. The only tag it looks for is \`<sgmlHolder>\`, and it finds holders everywhere: in text, in attribute values, and inside \`<terminalCode>\`, \`<terminalOutput>\` and \`<outCode>\`. A whole runnable terminal can therefore be stored once and pasted again and again, each paste with its own \`target\` and code.
+
+<bookmark title="Holders in terminals" subtitle="Reusable code runner" icon="repeat" accent="#0f766e" userdefined/>
+
+<sgmlCopy name="mini-runner">
+<terminalCode runnable target=<sgmlHolder id="rid">"mini"</sgmlHolder> title="Mini runner" accent="#22c55e" style="#60a5fa const let; #c084fc /\\b\\d+\\b/"><sgmlHolder id="body">const n = 1;</sgmlHolder>
+</terminalCode>
+<terminalOutput connect=<sgmlHolder id="rid">"mini"</sgmlHolder> title="Result" accent="#94a3b8" style="#22c55e OK">
+<outCode>
+  terminalPrint("OK, source length: " + getCode.length);
+</outCode>
+</terminalOutput>
+</sgmlCopy>
+
+<sgmlPaste name="mini-runner" rid="mini-a" body="const n = 1;"/>
+
+<sgmlPaste name="mini-runner" rid="mini-b" body="const n = 100;"/>
+
+
 ### Dictionary Matching
 
 A word can contain Markdown or SGML. Tap a linked word to highlight its definition; tap the same word again or tap this sentence elsewhere to clear the highlight.
@@ -328,6 +347,92 @@ Here is the source of the examples above. It is shown inside a terminal block, s
 OK
 </terminalOutput>
 </terminalCode>
+
+---
+
+## Learn Quick Programming
+
+<bookmark title="Learn Quick Programming" subtitle="Start here" icon="book-open" accent="#2563eb" userdefined/>
+
+<sgmlCopy name="Code">
+<terminalCode runnable editable target=<sgmlHolder id="jsID">"js"</sgmlHolder> title="JavaScript" accent="#22c55e" style="#60a5fa if else function return const let; #f59e0b /\\x22[^\\x22]*\\x22/; #6b7280 /\\/\\/.*$/m; #c084fc /\\b\\d+(\\.\\d+)?\\b/" folding="start: [\\[{(]; end: [\\]})];"><sgmlHolder id="jsCode"></sgmlHolder>
+</terminalCode>
+<terminalOutput connect=<sgmlHolder id="jsID">"js"</sgmlHolder> title="Output" accent="#94a3b8" maxHeight="240px" style="#22c55e OK; #ef4444 ERROR">
+<outCode>
+  eval(\`\${getCode}\`.replaceAll(
+  /\\bconsole\\.(?:log|warn|error|info|debug)\\s*(?=\\()/g,
+  "terminalPrint"
+));
+</outCode>
+</terminalOutput>
+</sgmlCopy>
+
+<notebox type="quick-fact">
+Ask your "self" when you write code.
+
+What do I want?
+What do I need?
+What should it do?
+
+Asking yourself helps you solve complex problems by breaking it part by part, we will be using this method while writing a code later on.
+</notebox>
+
+Programming is a <st bg:#ffff00 col:#111111>process of writing code to instruct a computer.</st>
+
+### Value
+
+<bookmark title="Value" subtitle="Data types" icon="note" accent="#b45309" userdefined/>
+
+A value is data or information that is manipulated by a program. Values have data types. The most common are:
+
+- **String:** just raw text quoted with \`"text here"\` or \`'text here'\`.
+- **Boolean:** tells us if it is \`true\` or \`false\`.
+- **Number:** self-explanatory.
+
+### Literals vs Expressions
+
+<bookmark title="Literals" subtitle="What you write is what you get" icon="idea" accent="#7c3aed" userdefined/>
+
+A literal is exactly what the word says: what you wrote is what you get.
+
+- \`5\` is the number 5.
+- \`"THIS IS A TEXT"\` is a text.
+- \`true\` is a boolean that says true.
+
+<bookmark title="Expressions" subtitle="Evaluate to one value" icon="zap" accent="#c62828" userdefined/>
+
+An expression is a value that needs to be **evaluated** to get a single value. For example, \`8\` is a literal, while \`5 + 3\` is also an 8 written as an expression. We evaluated it and got 8. Another one: evaluating \`"Hello" + "World"\` gives us \`"HelloWorld"\`.
+
+<sgmlPaste name="Code" jsID="js-expr" jsCode='console.log(5 + 3);'/>
+
+<sgmlPaste name="Code" jsID="js-text" jsCode='console.log("Hello" + "World");'/>
+
+That is an expression: any value that needs to be evaluated to get a single value. So <encircle col:#c62828>EXPRESSION IS STILL A VALUE.</encircle>
+
+### Variable
+
+<bookmark title="Variable" subtitle="Store and change a value" icon="repeat" accent="#15803d" userdefined/>
+
+A value is good, but on its own we cannot change it. Take \`18\`: we decide it is an age, but we have no way to store it and change it later. So we need a place to keep it, and that is a variable. Example in JavaScript:
+
+<sgmlPaste name="Code" jsID="js1" jsCode="let age = 18;
+age = 19;
+age = 20;"/>
+
+Now we are able to change \`age\` freely from 18 to 19 or 20. Press **Run** on the next one to see the current value.
+
+<sgmlPaste name="Code" jsID="js2" jsCode="let age = 18;
+age = 19;
+age = 20;
+console.log(age);"/>
+
+What we did was all literal, right? \`18\`, \`19\` and \`20\` are literals. A variable can also take an expression, which is evaluated first and then stored:
+
+<sgmlPaste name="Code" jsID="js3" jsCode="let age = 18;
+age = age + 1;
+console.log(age);"/>
+
+<question type="choices"><q>In <code>age = 5 + 3;</code>, what is stored in <code>age</code>?</q><opt>5 + 3</opt><opt>8</opt><opt>"age"</opt><ans>8</ans></question>
 
 ---
 

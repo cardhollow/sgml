@@ -159,9 +159,51 @@
 		return `<span class="sgml-paste-error">sgmlPaste "${escapeHTMLText(name)}": ${escapeHTMLText(reason)}</span>`;
 	}
 
+	/*
+	 * <sgmlCopy> is the highest level of the language: everything inside it is
+	 * RAW TEXT. The only thing looked for in that text is <sgmlHolder>, and it is
+	 * looked for EVERYWHERE: in ordinary text, inside the opening tag of any
+	 * element (<tag attr=<sgmlHolder id="a">x</sgmlHolder>>), and inside the
+	 * attributes and body of <terminalCode>, <terminalOutput>, <outCode>, <js>,
+	 * backtick literals and ~~~ fences. Nothing else is parsed, so no other tag
+	 * can hide a holder from the paste.
+	 */
+	const HOLDER_OPEN=/<sgmlHolder(?=[\s/>])/iy;
+
+	function findRawHolders(source){
+		source=String(source||'');
+		const found=[];
+		let i=source.indexOf('<');
+		while(i>=0&&i<source.length){
+			HOLDER_OPEN.lastIndex=i;
+			if(!HOLDER_OPEN.test(source)){i=source.indexOf('<',i+1);continue;}
+			const openEnd=findOpenTagEnd(source,i);
+			if(openEnd<0){i=source.indexOf('<',i+1);continue;}
+			const open=source.slice(i,openEnd);
+			const selfClosing=/\/\s*>$/.test(open);
+			const record={index:i,open,openEnd,selfClosing,content:'',end:openEnd};
+			if(!selfClosing){
+				// Holders may nest, so the matching close tag is found by depth.
+				const token=/<(\/?)sgmlHolder(?=[\s/>])[^>]*>/ig;
+				token.lastIndex=openEnd;
+				let depth=1,m,close=null;
+				while((m=token.exec(source))!==null){
+					if(m[1]){if(--depth===0){close={index:m.index,end:token.lastIndex};break;}}
+					else if(!/\/\s*>$/.test(m[0]))depth++;
+				}
+				if(close){record.content=source.slice(openEnd,close.index);record.end=close.end;}
+				// A holder that is never closed is a holder with empty fallback.
+			}
+			found.push(record);
+			i=source.indexOf('<',Math.max(record.end,i+1));
+		}
+		return found;
+	}
+
 	function substituteSGMLHolders(source,pasteAttrs){
-		const holders=findExtensionTags(String(source||''),['sgmlHolder']);
-		if(!holders.length)return String(source||'');
+		source=String(source||'');
+		const holders=findRawHolders(source);
+		if(!holders.length)return source;
 		let out='';
 		let cursor=0;
 		holders.forEach(holder=>{
@@ -172,7 +214,9 @@
 				const replacement=pasteAttrs[id];
 				out+=replacement===false?'false':replacement===true?'true':String(replacement??'');
 			}
-			else out+=holder.content;
+			// No value was given: the holder's own content is the default. It may
+			// hold more holders, which are replaced the same way.
+			else out+=substituteSGMLHolders(holder.content,pasteAttrs);
 		});
 		return out+source.slice(cursor);
 	}
@@ -1894,5 +1938,5 @@ self.onmessage=async function(event){
 	window.buildProcedureHTML=buildProcedureHTML;
 	window.setupProcedures=setupProcedures;
 	window.setupTerminals=setupTerminals;
-	window.SGMLExtensions={parseTerminalStyle,parseTerminalSuggestions,highlightSpans,parseTerminalFolding,parseCollapsedSpec,initialCollapsedLines,computeFolds,maskNonCode,findExtensionTags};
+	window.SGMLExtensions={parseTerminalStyle,parseTerminalSuggestions,highlightSpans,parseTerminalFolding,parseCollapsedSpec,initialCollapsedLines,computeFolds,maskNonCode,findExtensionTags,findRawHolders,substituteSGMLHolders,expandCopyPaste};
 })();

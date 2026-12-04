@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'sgml-viewer-cache-v48';
+const CACHE_NAME = 'sgml-viewer-cache-v49';
 const STAGING_CACHE_PREFIX = 'sgml-viewer-staging-v31-';
 const SHARE_CACHE_NAME = 'sgml-viewer-share-v1';
 const CONVERTER_CACHE_NAME = 'sgml-viewer-converters-v1';

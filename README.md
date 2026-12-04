@@ -1,4 +1,4 @@
-# SGML Viewer — Version 13.5
+# SGML Viewer — Version 13.6
 
 A browser-based viewer and editor for Study Guide Markup Language (SGML) documents. The app is organized into a separate HTML entry point, stylesheet, and small groups of JavaScript files.
 
@@ -9,6 +9,13 @@ A browser-based viewer and editor for Study Guide Markup Language (SGML) documen
 - Open the viewer once while online before expecting it to work offline for the first time. A browser cannot cache resources that it has never downloaded.
 - Resource updates use a shared cache and migrate the previous viewer cache before replacing old entries. A resource that cannot be downloaded does not erase its previously cached copy.
 - Offline fallback covers the viewer and its same-origin resources. Importing a new remote SGML URL or a Google Drive file still requires a network connection, unless the content was already imported and saved in this browser.
+
+## v13.6 changes
+
+- **`sgmlCopy` is raw text, `sgmlHolder` is the only exception.** Everything stored inside `<sgmlCopy>` stays raw, and `<sgmlHolder>` is now found *everywhere* inside it. Before, holders inside `<terminalCode>`, `<terminalOutput>` (their attributes and bodies), `<outCode>`, `<js>`, backtick literals and `~~~` fences were treated as plain text and were never replaced by `<sgmlPaste>`. For example `target=<sgmlHolder id="jsID">"js"</sgmlHolder>` is now replaced by `jsID="js1"`, so one stored code runner can be pasted many times with its own `target`, `connect` and code.
+- Holders may be self-closing, may contain other holders, and keep their content (quotes included) as the default when a paste gives no value.
+- **Sample document:** new *Learn Quick Programming* lesson (values, literals, expressions, variables) built on a reusable `Code` copy, a *Holders in terminals* example, and a bookmark on every section the lesson explains.
+- Code: `js/sgml-extensions.js` (`findRawHolders`, `substituteSGMLHolders`); the helpers are also exposed on `window.SGMLExtensions`.
 
 ## v13.5 changes
 

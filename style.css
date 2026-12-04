@@ -130,6 +130,11 @@
 		.sgml-feedback{font-size:14px;font-weight:bold}
 		.sgml-feedback.correct{color:var(--correct-color)}
 		.sgml-feedback.incorrect{color:var(--incorrect-color)}
+		.sgml-explanations{margin-top:8px}
+		.sgml-explanation{font-size:13px;line-height:1.45;color:#6b7280;padding-top:6px;border-top:1px dashed var(--border-color)}
+		.sgml-explanation[hidden]{display:none}
+		.sgml-explanation p{margin:0}
+		.sgml-option span>*:first-child{margin-top:0}
 		.sgml-order-list{list-style:none;padding:0;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
 		.sgml-order-item{
 			display:flex;align-items:center;justify-content:space-between;padding:6px 10px;
@@ -1487,3 +1492,10 @@ body.sgml-kb-open{padding-bottom:calc(16px + var(--sgml-kb,0px))}
 @keyframes sl-rise{0%{transform:translate3d(0,14px,0);opacity:0}20%{opacity:1}100%{transform:translate3d(0,-30px,0);opacity:0}}
 @keyframes sl-glint{to{transform:translateX(350%)}}
 @media(prefers-reduced-motion:reduce){.sl-jumper,.sl-squash,.sl-shadow,.sl-float,.sl-glint{animation:none}}
+
+
+/* Embed mode (?embed): viewer only, no toolbar, editor or install prompt. */
+html.sgml-embed .sgml-toolbar,
+html.sgml-embed #editor-drawer,
+html.sgml-embed #sgml-current-name,
+html.sgml-embed #pwa-install-banner{display:none!important}

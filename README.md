@@ -209,6 +209,32 @@ the accepted answer(s) and optional answer properties.
 </questionaires>
 ```
 
+### Option explanations
+
+Wrap text in `|...|` at the end of an option to attach an explanation to it. When
+the reader checks their answer, the explanation for the option they **selected**
+appears as small gray text at the bottom of the question box, whether that option
+was right or wrong. Options without one show nothing. It works in `<opt>` and in
+the compact `[A, B, C]` option list of `<Choices:...>`:
+
+```sgml
+<question type:"Choices">
+  <q>What does CPU stand for?</q>
+  <opt>Central Processing Unit |The CPU is the **central** chip that runs instructions.|</opt>
+  <opt>Control Program Unit |Not a real term.|</opt>
+  <ans>Central Processing Unit</ans>
+</question>
+
+<Choices:(Capital of France?)[Paris |It is the capital, and the seat of government.|, Lyon, Rome]{[idx:0]}>
+```
+
+Both the option and its explanation render SGML/Markdown (badges, `<st>`, bold,
+icons). The `|...|` part is never part of the answer text, so `<ans>` and
+`{...}` still match the plain option text. Commas inside an explanation are safe
+in the compact list. To show a literal pipe, wrap it in backticks (`` `|` ``) or
+escape it as `\|`; a single unpaired `|` is left as ordinary text. Avoid
+unbalanced `]` inside a compact explanation unless it is in backticks.
+
 For ordering enumerations, add `mode:"order"` to the `<question>` tag and
 provide the displayed items as repeated `<opt>` elements.
 
@@ -284,6 +310,37 @@ Imported content is saved in the local SGML library as a separate document. Load
 `https://YOUR-VIEWER-URL/?load=local:DOCUMENT_ID`
 
 Use a saved document ID or its exact title after `local:`. For example, `?load=local:Week%207%20Reviewer`. A plain `?load` without a value is invalid; use the **Load SGML** library button to choose a saved document interactively.
+
+## No-save mode and embedding
+
+### `?noSave`
+
+Add `noSave` (or `noSave=true`) to any viewer URL and nothing is written to
+browser storage: no library entries, no "current document" pointers, no editor
+fold state, no bookmarks. `?load=`, `?query=`, `?Queries=`, `?gdrive=` and `?new=`
+still load or create their document, but it lives in memory for that visit only.
+Saved copies of imported URLs are not reused (the file is fetched fresh), and the
+command is left in the address bar so a refresh loads it again. Previously saved
+documents can still be opened read-only with `?load=local:ID`.
+
+`noSave=false`, or leaving the flag out, keeps the normal saving behavior.
+
+`https://YOUR-VIEWER-URL/?noSave=true&load=https%3A%2F%2Fexample.com%2Fguide.sgml`
+
+### `?embed` and the `/embed` page
+
+`?embed` hides the toolbar, source editor, current-name label and install prompt,
+leaving only the rendered document. Embed mode defaults to `noSave`; add
+`&noSave=false` to allow saving.
+
+`/embed/` is a full-page iframe around the viewer for dropping into other sites.
+Its query string is forwarded to the viewer exactly as written, with `embed=1`
+added, so every URL command works the same way:
+
+```html
+<iframe src="https://YOUR-VIEWER-URL/embed/?query=https%3A%2F%2Fexample.com%2Fguide.sgml"
+        style="width:100%;height:80vh;border:0"></iframe>
+```
 
 ## Status notifications
 

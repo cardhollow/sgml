@@ -900,6 +900,7 @@ const Editor = (() => {
     return FOLD_STORAGE_PREFIX + (documentId || 'unassigned');
   }
   function persistFoldState() {
+    if (typeof SGML_FLAGS !== 'undefined' && SGML_FLAGS.noSave) return;
     try {
       localStorage.setItem(getFoldStorageKey(), JSON.stringify({
         version: 1,

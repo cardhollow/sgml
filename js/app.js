@@ -5,7 +5,7 @@
 				if(startupURL.searchParams.has('gdrive'))showToast('Preparing Google Drive import…','loading',0);
 				else if(['load','Queries','queries','query'].some(name=>startupURL.searchParams.has(name)))showToast('Loading file…','loading',0);
 				else if(startupURL.searchParams.has('new'))showToast('Creating a new SGML document…','loading',0);
-				setupPWAInstallPrompt();
+				if(!SGML_FLAGS.embed)setupPWAInstallPrompt();
 				initializeLibrary();
 				setupAutosave();
 

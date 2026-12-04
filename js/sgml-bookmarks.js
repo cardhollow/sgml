@@ -31,7 +31,9 @@
 	 * Storage
 	 * ---------------------------------------------------------------- */
 
+	let memoryStore=null;
 	function readStore(){
+		if(memoryStore)return memoryStore.slice();
 		try{
 			const raw=localStorage.getItem(STORAGE_KEY);
 			const list=raw?JSON.parse(raw):[];
@@ -40,6 +42,8 @@
 	}
 
 	function writeStore(list){
+		// noSave: keep bookmarks for this visit only.
+		if(typeof SGML_FLAGS!=='undefined'&&SGML_FLAGS.noSave){memoryStore=list.slice();return true;}
 		try{localStorage.setItem(STORAGE_KEY,JSON.stringify(list));return true;}
 		catch(_){return false;}
 	}

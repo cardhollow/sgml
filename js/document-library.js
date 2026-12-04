@@ -36,7 +36,7 @@
 					);
 
 					saveDocuments(docs);
-					localStorage.setItem(
+					sgmlStorageSet(
 						STORAGE_CURRENT_CONTENT,
 						text
 					);
@@ -81,6 +81,8 @@
 		}
 
 		function cleanProcessedURLCommands(url,removeDriveId=false){
+			// With noSave nothing was stored, so a refresh should load it again.
+			if(SGML_FLAGS.noSave)return;
 			url.searchParams.delete('load');
 			url.searchParams.delete('Queries');
 			url.searchParams.delete('queries');
@@ -158,7 +160,7 @@
 				if(wantsNew){
 					const title=url.searchParams.get('new')||'Untitled SGML';
 					createDocument(title,'');
-					setSGMLEditorOpen(true);
+					if(!SGML_FLAGS.embed)setSGMLEditorOpen(true);
 					showToast('New SGML document created','success');
 					processed=true;
 				}else{
@@ -194,7 +196,7 @@
 						const extension=(pathName.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||'';
 						const expectsBinaryConversion=['docx','pdf'].includes(extension);
 						const existingIsConverted=!!(existing&&/data-sgml-imported-from=["'](?:docx|pdf)["']/i.test(existing.content||''));
-						const canReuse=!!(existing&&(!expectsBinaryConversion||existingIsConverted)&&!isLikelyCorruptBinaryImport(existing.content));
+						const canReuse=!!(!SGML_FLAGS.noSave&&existing&&(!expectsBinaryConversion||existingIsConverted)&&!isLikelyCorruptBinaryImport(existing.content));
 
 						if(canReuse){
 							showToast('Opening previously imported copy…','loading',0);
@@ -409,7 +411,7 @@
 				current.content=code;
 				current.updatedAt=Date.now();
 				saveDocuments(loadDocuments().map(doc=>doc.id===current.id?current:doc));
-				localStorage.setItem(STORAGE_CURRENT_CONTENT,code);
+				sgmlStorageSet(STORAGE_CURRENT_CONTENT,code);
 			}
 			renderSGML(code);
 			showToast('SGML rendered from editor','success');

@@ -1310,6 +1310,73 @@ table{max-width:none}
 			return normalize(userAnswer)===normalize(correctAnswer);
 		}
 
+		function findOptionExplanationPipes(text){
+			// Returns the positions of the first two syntax pipes in an option.
+			// Backtick literals and \| escapes are already masked into tokens
+			// before questions are parsed, so every "|" seen here is syntax.
+			// Pipes inside an HTML/SGML tag (e.g. a style value) are ignored.
+			const pipes=[];
+			let inTag=false;
+			for(let i=0;i<text.length;i++){
+				const c=text[i];
+				if(inTag){if(c==='>')inTag=false;continue;}
+				if(c==='<'&&/[a-zA-Z\/]/.test(text[i+1]||'')){inTag=true;continue;}
+				if(c==='|'){pipes.push(i);if(pipes.length===2)break;}
+			}
+			return pipes;
+		}
+
+		// "Central Processing Unit |why this is right|" -> text + explanation.
+		// A lone, unclosed pipe is left untouched as ordinary text.
+		function splitOptionExplanation(raw){
+			const text=String(raw===undefined||raw===null?'':raw);
+			const pipes=findOptionExplanationPipes(text);
+			if(pipes.length<2)return{text:text.trim(),explanation:''};
+			const before=text.slice(0,pipes[0]).trim();
+			const after=text.slice(pipes[1]+1).trim();
+			return{
+				text:(before&&after)?before+' '+after:(before||after),
+				explanation:text.slice(pipes[0]+1,pipes[1]).trim()
+			};
+		}
+
+		// Comma-splits a [A, B, C] option list without breaking on commas (or
+		// brackets) that sit inside an option's |explanation|.
+		function splitOptionList(raw){
+			const text=String(raw||'');
+			const spans=[];
+			let masked='';
+			let cursor=0;
+			while(cursor<text.length){
+				const rest=text.slice(cursor);
+				const pipes=findOptionExplanationPipes(rest);
+				if(pipes.length<2){masked+=rest;break;}
+				masked+=rest.slice(0,pipes[0]);
+				masked+=`\uE900SGMLEXP${spans.length}\uE901`;
+				spans.push(rest.slice(pipes[0],pipes[1]+1));
+				cursor+=pipes[1]+1;
+			}
+			return splitByChar(masked,',').map(item=>
+				item.replace(/\uE900SGMLEXP(\d+)\uE901/g,(_,i)=>spans[Number(i)]||'')
+			);
+		}
+
+		// Options render full SGML/Markdown, but inline: a lone wrapping <p>
+		// would add paragraph spacing inside the option label.
+		function renderOptionText(source){
+			const html=renderQuestionText(source).trim();
+			const match=html.match(/^<p>([\s\S]*)<\/p>$/);
+			return match&&!/<p[\s>]/i.test(match[1])?match[1].trim():html;
+		}
+
+		function showChoiceExplanation(qId,selectedIdx){
+			const box=document.getElementById(`exp_${qId}`);
+			if(!box)return;
+			box.querySelectorAll('.sgml-explanation').forEach(item=>{
+				item.hidden=Number(item.dataset.option)!==selectedIdx;
+			});
+		}
+
 		function renderQuestionText(source){
 			return renderEmbeddedSGML(String(source||''));
 		}
@@ -2513,12 +2580,23 @@ table{max-width:none}
 
 		function buildChoicesHTML(q){
 			const qHTML=renderQuestionText(q.questionRaw);
-			const options=Array.isArray(q.options)?q.options:splitByChar(q.answersRaw,',');
+			let options;
+			let explanations;
+			if(Array.isArray(q.options)){
+				// <opt> elements were already split into text + explanation.
+				options=q.options;
+				explanations=Array.isArray(q.optionExplanations)?q.optionExplanations:[];
+			}else{
+				const split=splitOptionList(q.answersRaw).map(splitOptionExplanation);
+				options=split.map(item=>item.text);
+				explanations=split.map(item=>item.explanation);
+			}
 			const parsed=getQuestionParsedValues(q,options);
 
 			parsedQuestions[q.id]={
 				type:'choices',
 				options,
+				explanations,
 				correctAnswers:parsed.correctAnswers,
 				props:parsed.props,
 				questionaireId:q.questionaireId||null
@@ -2529,15 +2607,23 @@ table{max-width:none}
 				optionsHTML+=`
 					<label class="sgml-option">
 						<input type="radio" name="radio_${q.id}" value="${idx}">
-						<span>${renderQuestionText(opt)}</span>
+						<span>${renderOptionText(opt)}</span>
 					</label>`;
 			});
+
+			const explanationItems=explanations
+				.map((text,idx)=>text?`<div class="sgml-explanation" data-option="${idx}" hidden>${renderOptionText(text)}</div>`:'')
+				.join('');
+			const explanationsHTML=explanationItems
+				?`<div class="sgml-explanations" id="exp_${q.id}" aria-live="polite">${explanationItems}</div>`
+				:'';
 
 			return`
 				<div class="sgml-qblock" id="${q.id}">
 					<div class="sgml-qtitle">${qHTML}</div>
 					<div class="sgml-options">${optionsHTML}</div>
 					${buildQuestionControls({...q,checkFunction:'checkChoicesAnswer'},'Check Answer')}
+					${explanationsHTML}
 				</div>`;
 		}
 
@@ -2640,7 +2726,9 @@ table{max-width:none}
 
 			const qNode=extractChildren(component.content,'q',false).children[0];
 			if(!qNode)return{error:'A <question> needs one <q>...</q> prompt.'};
-			const options=extractChildren(component.content,'opt',false).children.map(item=>item.content);
+			const optionParts=extractChildren(component.content,'opt',false).children.map(item=>splitOptionExplanation(item.content));
+			const options=optionParts.map(item=>item.text);
+			const optionExplanations=optionParts.map(item=>item.explanation);
 			const answerNodes=extractChildren(component.content,'ans',false).children;
 			const answersRaw=answerNodes.map(item=>item.content).join(',');
 			const parsed=answerNodes.length
@@ -2677,6 +2765,7 @@ table{max-width:none}
 				type,
 				questionRaw:qNode.content,
 				options,
+				optionExplanations,
 				correctAnswers:parsed.correctAnswers,
 				props:parsed.props,
 				preparsed:true,
@@ -3925,6 +4014,7 @@ table{max-width:none}
 			});
 
 			setFeedback(fb,isCorrect);
+			showChoiceExplanation(qId,selectedIdx);
 		}
 
 		function checkFillinAnswer(qId){

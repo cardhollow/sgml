@@ -1385,7 +1385,7 @@ https://gemini.google.com/gem/1TCc5lmYcFHr5piZ27QsNzA04Mvv49YiO`;
 					)
 				);
 
-				localStorage.setItem(
+				sgmlStorageSet(
 					STORAGE_CURRENT_CONTENT,
 					defaultSGML
 				);
@@ -1398,12 +1398,37 @@ https://gemini.google.com/gem/1TCc5lmYcFHr5piZ27QsNzA04Mvv49YiO`;
 			}
 		}
 
+		function hasStartupURLCommand(){
+			try{
+				const params=new URL(location.href).searchParams;
+				return['new','load','Queries','queries','query','gdrive'].some(name=>params.has(name));
+			}catch(_){return false;}
+		}
+
 		function initializeLibrary(){
+			if(SGML_FLAGS.noSave){
+				// Nothing is restored from storage. A pending ?load / ?new / ?gdrive
+				// command supplies the content, so skip the sample to avoid a flash.
+				const blank=hasStartupURLCommand();
+				const temp={
+					id:makeId(),
+					title:blank?'Untitled SGML':'Sample SGML',
+					content:blank?'':defaultSGML,
+					createdAt:Date.now(),
+					updatedAt:Date.now()
+				};
+				saveDocuments([...loadDocuments(),temp]);
+				currentDocumentId=temp.id;
+				Editor.setValue(temp.content);
+				updateCurrentName(temp);
+				if(temp.content)renderSGML(temp.content);
+				return;
+			}
 			let docs=loadDocuments();
-			const savedId=localStorage.getItem(
+			const savedId=sgmlStorageGet(
 				STORAGE_CURRENT_ID
 			);
-			const savedContent=localStorage.getItem(
+			const savedContent=sgmlStorageGet(
 				STORAGE_CURRENT_CONTENT
 			);
 
@@ -1447,12 +1472,12 @@ https://gemini.google.com/gem/1TCc5lmYcFHr5piZ27QsNzA04Mvv49YiO`;
 
 			currentDocumentId=current.id;
 
-			localStorage.setItem(
+			sgmlStorageSet(
 				STORAGE_CURRENT_ID,
 				current.id
 			);
 
-			localStorage.setItem(
+			sgmlStorageSet(
 				STORAGE_CURRENT_CONTENT,
 				current.content||''
 			);

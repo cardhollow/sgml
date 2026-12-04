@@ -1,4 +1,41 @@
 
+		// Viewer flags read from the page URL.
+		//  ?noSave / ?noSave=true  -> nothing is written to browser storage; documents
+		//                             loaded or created live in memory for this visit only.
+		//  ?noSave=false           -> normal saving (also the default without the flag).
+		//  ?embed                  -> chrome-free viewer for iframes; implies noSave
+		//                             unless ?noSave=false is given.
+		const SGML_FLAGS=(()=>{
+			const off=value=>/^(?:false|0|no|off)$/i.test(String(value||'').trim());
+			const read=name=>{
+				try{
+					for(const [key,value] of new URLSearchParams(location.search)){
+						if(key.toLowerCase()===name)return{present:true,on:!off(value)};
+					}
+				}catch(_){}
+				return{present:false,on:false};
+			};
+			const embed=read('embed');
+			const noSave=read('nosave');
+			const isEmbed=embed.present&&embed.on;
+			return{embed:isEmbed,noSave:noSave.present?noSave.on:isEmbed};
+		})();
+		if(SGML_FLAGS.embed)document.documentElement.classList.add('sgml-embed');
+
+		// Every write of the "current document" pointers goes through here so
+		// noSave mode can skip it.
+		function sgmlStorageSet(key,value){
+			if(SGML_FLAGS.noSave)return;
+			localStorage.setItem(key,value);
+		}
+		function sgmlStorageGet(key){
+			if(SGML_FLAGS.noSave)return null;
+			return localStorage.getItem(key);
+		}
+		// noSave keeps a memory copy of the saved library (read once), so
+		// ?load=local:ID still works but nothing ever reaches localStorage.
+		let sgmlMemoryDocs=null;
+
 		const STORAGE_DOCS='sgml_viewer_documents';
 		const STORAGE_CURRENT_ID='sgml_viewer_current_id';
 		const STORAGE_CURRENT_CONTENT='sgml_viewer_current_sgml';
@@ -49,6 +86,15 @@
 		}
 
 		function loadDocuments(){
+			if(SGML_FLAGS.noSave){
+				if(!sgmlMemoryDocs){
+					try{
+						const stored=JSON.parse(localStorage.getItem(STORAGE_DOCS)||'[]');
+						sgmlMemoryDocs=Array.isArray(stored)?stored:[];
+					}catch(_){sgmlMemoryDocs=[];}
+				}
+				return sgmlMemoryDocs.map(doc=>({...doc}));
+			}
 			try{
 				const raw=localStorage.getItem(STORAGE_DOCS);
 				if(!raw)return[];
@@ -61,6 +107,10 @@
 		}
 
 		function saveDocuments(docs){
+			if(SGML_FLAGS.noSave){
+				sgmlMemoryDocs=(Array.isArray(docs)?docs:[]).map(doc=>({...doc}));
+				return;
+			}
 			localStorage.setItem(STORAGE_DOCS,JSON.stringify(docs));
 		}
 
@@ -70,7 +120,7 @@
 
 		function setCurrentDocumentId(id){
 			currentDocumentId=id;
-			localStorage.setItem(STORAGE_CURRENT_ID,id);
+			sgmlStorageSet(STORAGE_CURRENT_ID,id);
 		}
 
 		function saveCurrentSGML(nameOverride=null){
@@ -94,7 +144,7 @@
 			doc.content=content;
 			doc.updatedAt=Date.now();
 			saveDocuments(docs);
-			localStorage.setItem(STORAGE_CURRENT_CONTENT,content);
+			sgmlStorageSet(STORAGE_CURRENT_CONTENT,content);
 			updateCurrentName(doc);
 		}
 
@@ -102,7 +152,7 @@
 			if(!doc)return;
 			setCurrentDocumentId(doc.id);
 			Editor.setValue(doc.content||'');
-			localStorage.setItem(STORAGE_CURRENT_CONTENT,doc.content||'');
+			sgmlStorageSet(STORAGE_CURRENT_CONTENT,doc.content||'');
 			updateCurrentName(doc);
 			renderSGML(doc.content||'');
 		}

@@ -556,13 +556,35 @@ Apple Falls
 
 &lt;sgmlPaste name="tip"/&gt;
 &lt;sgmlPaste name="tip"/&gt;</pre>
-  <p><code>sgmlCopy</code> <strong>stores</strong> its contents and renders nothing. Everything inside is skipped: <code>&lt;js&gt;</code> blocks do not run, questions are not created, and nothing is parsed. <code>sgmlPaste</code> inserts the stored source at that position, so it renders exactly as if you had typed it there, and a pasted <code>&lt;js&gt;</code> block runs at the paste.</p>
+  <p><code>sgmlCopy</code> <strong>stores</strong> its contents and renders nothing. Everything inside is skipped as raw text, apart from <code>sgmlHolder</code>: <code>&lt;js&gt;</code> blocks do not run, questions are not created, and nothing is parsed. <code>sgmlPaste</code> inserts the stored source at that position, so it renders exactly as if you had typed it there, and a pasted <code>&lt;js&gt;</code> block runs at the paste.</p>
   <ul>
     <li>A paste can appear before its copy. If two copies share a name, the first one wins.</li>
     <li>A copy can paste another copy. Circular pastes and unknown names show a small red message.</li>
-    <li>A copy inside a backtick literal, an <code>~~~</code> ICB fence, a <code>&lt;js&gt;</code> body, or a terminal block is plain text and is not a copy.</li>
+    <li>A <em>copy</em> written inside a backtick literal, an <code>~~~</code> ICB fence, a <code>&lt;js&gt;</code> body, or a terminal block is plain text and is not a copy. Holders inside a copy are not limited this way.</li>
     <li><code>&lt;sgmlPaste name="x"&gt;&lt;/sgmlPaste&gt;</code> also works.</li>
   </ul>
+
+  <h3><code>sgmlCopy</code> is raw text</h3>
+  <p><code>sgmlCopy</code> is the highest level of the language. Every tag and every piece of text inside it is <strong>raw text</strong>: nothing is parsed, rendered or run while it is stored. The one exception is <code>sgmlHolder</code>, and holders are found <strong>everywhere</strong> inside the copy, including:</p>
+  <ul>
+    <li>ordinary text and attribute values (<code>&lt;a href=&lt;sgmlHolder id="url"&gt;#&lt;/sgmlHolder&gt;&gt;</code>);</li>
+    <li>the opening tag and the body of <code>terminalCode</code> and <code>terminalOutput</code>, such as <code>target=&lt;sgmlHolder id="jsID"&gt;"js"&lt;/sgmlHolder&gt;</code>;</li>
+    <li><code>outCode</code>, <code>&lt;js&gt;</code> bodies, backtick literals and <code>~~~</code> fences.</li>
+  </ul>
+  <p>This lets one stored terminal be pasted many times, each paste with its own <code>target</code>, <code>connect</code> and code. Without a matching paste attribute a holder keeps its own content as the default (quotes included, so <code>"js"</code> stays a quoted value). A holder may also contain other holders.</p>
+  <pre>&lt;sgmlCopy name="Code"&gt;
+&lt;terminalCode runnable editable target=&lt;sgmlHolder id="jsID"&gt;"js"&lt;/sgmlHolder&gt;&gt;&lt;sgmlHolder id="jsCode"&gt;&lt;/sgmlHolder&gt;
+&lt;/terminalCode&gt;
+&lt;terminalOutput connect=&lt;sgmlHolder id="jsID"&gt;"js"&lt;/sgmlHolder&gt;&gt;
+&lt;outCode&gt;
+  eval(getCode.replaceAll(/\bconsole\.log\s*(?=\()/g, "terminalPrint"));
+&lt;/outCode&gt;
+&lt;/terminalOutput&gt;
+&lt;/sgmlCopy&gt;
+
+&lt;sgmlPaste name="Code" jsID="js1" jsCode='let age = 18;
+console.log(age);'/&gt;</pre>
+  <p>Paste attribute values may span several lines. Use single quotes around a value that contains double quotes, and double quotes around a value that contains single quotes.</p>
 
   <h3>Terminals — <code>terminalCode</code>, <code>terminalOutput</code>, and <code>outCode</code></h3>
   <pre>&lt;terminalCode title="JavaScript" runnable target="demo"&gt;

@@ -20,7 +20,20 @@
 			const isEmbed=embed.present&&embed.on;
 			return{embed:isEmbed,noSave:noSave.present?noSave.on:isEmbed};
 		})();
-		if(SGML_FLAGS.embed)document.documentElement.classList.add('sgml-embed');
+		/*EMBED-HIDE-START*/
+		if(SGML_FLAGS.embed){
+			document.documentElement.classList.add('sgml-embed');
+			// Belt and braces: hide the header, editor and install banner directly,
+			// so a stale style.css cannot bring them back.
+			const hideEmbedChrome=()=>{
+				document.querySelectorAll('.sgml-toolbar,#editor-drawer,#sgml-current-name,#pwa-install-banner').forEach(el=>{
+					el.style.setProperty('display','none','important');
+				});
+			};
+			hideEmbedChrome();
+			document.addEventListener('DOMContentLoaded',hideEmbedChrome);
+		}
+		/*EMBED-HIDE-END*/
 
 		// Every write of the "current document" pointers goes through here so
 		// noSave mode can skip it.
@@ -52,6 +65,8 @@
 		let openInfoWrap=null;
 
 		function showToast(message,type='info',duration=3200){
+			// Embedded viewers stay quiet: only errors are shown.
+			if(SGML_FLAGS.embed&&type!=='error')return;
 			const card=document.getElementById('sgml-toast-card');
 			const icon=document.getElementById('sgml-toast-icon');
 			const messageEl=document.getElementById('sgml-toast-message');

@@ -107,6 +107,24 @@ This is **my study guide**.
 ?load=https%3A%2F%2Fexample.com%2Flecture.pdf
 ?Queries=https%3A%2F%2Fexample.com%2Flecture.pdf</pre>
   <p><code>?Queries=</code>, <code>?queries=</code>, and <code>?query=</code> are accepted aliases for <code>?load=</code>. The remote server must permit browser cross-origin fetching (CORS). Public Google Drive file imports through <code>?gdrive=</code> are also converted when the downloaded resource is a DOCX or PDF.</p>
+  <h3>Load without saving — <code>?noSave</code></h3>
+  <p>Add <code>noSave</code> (or <code>noSave=true</code>) to the viewer URL and nothing is written to browser storage: no library entries, no current-document pointers, no editor fold state, no bookmarks. <code>?load=</code>, <code>?query=</code>, <code>?Queries=</code>, <code>?gdrive=</code> and <code>?new=</code> still load or create their document, but it lives in memory for that visit only. <code>noSave=false</code>, or leaving the flag out, keeps normal saving.</p>
+  <pre>?noSave=true&amp;load=https%3A%2F%2Fexample.com%2Fguide.sgml
+?noSave&amp;new=Scratch</pre>
+  <ul>
+    <li>A URL you imported before is not reused from the library; it is fetched fresh.</li>
+    <li>The command stays in the address bar, so a refresh loads it again.</li>
+    <li>Saved documents can still be opened (read-only) with <code>?load=local:ID</code>.</li>
+  </ul>
+  <h3>Embedding without the header — <code>/embed/</code> and <code>?embed</code></h3>
+  <p><code>/embed/</code> opens the viewer as a full-page iframe <strong>without the header</strong> (New SGML, Load SGML, Upload File, Edit Code and the other buttons), the source editor, the document-name label, the install banner, and the progress/success pop-ups (errors are still shown). Everything after <code>?</code> is forwarded to the viewer exactly as written, so every URL command works the same way as on the main page. Embed mode defaults to <code>noSave</code>; add <code>&amp;noSave=false</code> to allow saving.</p>
+  <pre>/embed/?query=https%3A%2F%2Fexample.com%2Fguide.sgml
+/embed/?load=https%3A%2F%2Fexample.com%2Flecture.pdf
+/embed/?gdrive=FILE_ID</pre>
+  <p>To place it inside another page:</p>
+  <pre>&lt;iframe src="https://YOUR-VIEWER-URL/embed/?query=https%3A%2F%2Fexample.com%2Fguide.sgml"
+        style="width:100%;height:80vh;border:0"&gt;&lt;/iframe&gt;</pre>
+  <p>The main viewer accepts <code>?embed</code> too, which gives the same header-free view without the wrapper page.</p>
   <h3>Offline behavior</h3>
   <p>DOCX/PDF conversion libraries are loaded and cached automatically while online. Open the viewer while connected before relying on the first offline conversion. The converted document itself is saved in the browser's local document library, so you can reopen that imported copy offline. The uploaded or fetched document is processed in the browser; it is not sent to a conversion server.</p>
 </section>
@@ -171,6 +189,23 @@ A comma-containing value: `Washington, D.C.`</pre>
   {[idx:0]}
 &gt;</pre>
   <p>The first choice is index <code>0</code>, the second is index <code>1</code>, and so on. <code>{[idx:0]}</code> marks the first choice as correct. You may also put the correct answer text inside the braces, but indexes are usually clearer for a choice question.</p>
+  <h3>Option explanations — <code>|explanation|</code></h3>
+  <p>End an option with text wrapped in <code>|...|</code> to explain it. When the reader checks their answer, the explanation for the option they <strong>selected</strong> appears as small gray text at the bottom of the question box, whether that option was right or wrong. Options without one show nothing. It works inside <code>&lt;opt&gt;</code> and inside the compact <code>[A, B, C]</code> list of <code>Choices</code>.</p>
+  <pre>&lt;question type:"Choices"&gt;
+  &lt;q&gt;What does CPU stand for?&lt;/q&gt;
+  &lt;opt&gt;Central Processing Unit |The CPU is the **central** chip that runs instructions.|&lt;/opt&gt;
+  &lt;opt&gt;Control Program Unit |Not a real term.|&lt;/opt&gt;
+  &lt;ans&gt;Central Processing Unit&lt;/ans&gt;
+&lt;/question&gt;
+
+&lt;Choices:(Capital of France?)[Paris |It is the capital, and the seat of government.|, Lyon, Rome]{[idx:0]}&gt;</pre>
+  <ul>
+    <li>Both the option and its explanation render SGML and Markdown (badges, <code>st</code>, bold, icons).</li>
+    <li>The <code>|...|</code> part is not part of the answer text, so <code>&lt;ans&gt;</code> and <code>{...}</code> still match the plain option text.</li>
+    <li>Commas inside an explanation are safe in the compact list.</li>
+    <li>To show a literal pipe, wrap it in backticks (<code>`|`</code>) or escape it as <code>\|</code>. A single unpaired <code>|</code> stays ordinary text.</li>
+    <li>In the compact syntax, avoid an unbalanced <code>]</code> inside an explanation unless it is in backticks.</li>
+  </ul>
   <h3>Fill in the blank — <code>Fillin</code></h3>
   <pre>&lt;Fillin:
   (What does CPU stand for?)
@@ -797,6 +832,9 @@ $$</pre>
   <table><thead><tr><th>Syntax</th><th>Purpose</th></tr></thead><tbody>
     <tr><td><code>&lt;Choices: (...) [...] {...}&gt;</code></td><td>Multiple-choice question.</td></tr>
     <tr><td><code>&lt;Fillin: (...) [] {...}&gt;</code></td><td>Typed answer question.</td></tr>
+    <tr><td><code>[Option |why this is the case|, ...]</code> / <code>&lt;opt&gt;Option |why|&lt;/opt&gt;</code></td><td>Explanation shown in gray under the question after the option is selected and checked.</td></tr>
+    <tr><td><code>?noSave</code> / <code>?noSave=false</code></td><td>Load or create documents without saving anything / normal saving.</td></tr>
+    <tr><td><code>/embed/?query=URL</code> / <code>?embed</code></td><td>Header-free, editor-free viewer for iframes; defaults to no saving.</td></tr>
     <tr><td><code>&lt;Enumeration: (...) [...] {...}&gt;</code></td><td>Written list or ordering task.</td></tr>
     <tr><td><code>&lt;connect: (...) [[...][...]] {...}&gt;</code></td><td>Match two columns.</td></tr>
     <tr><td><code>&lt;flashcard (...) [[...]] {answers:[...]}&gt;</code></td><td>Question/answer card deck.</td></tr>

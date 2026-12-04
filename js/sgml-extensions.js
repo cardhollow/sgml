@@ -221,6 +221,22 @@
 		return out+source.slice(cursor);
 	}
 
+	// True when the text ends inside an opening tag, right after `name=`, with no
+	// quote opened: the spot where a pasted value becomes an attribute value.
+	function quoteForAttributeValue(prefix,value){
+		if(!/[A-Za-z_][\w:-]*\s*=\s*$/.test(prefix))return value;
+		if(!/[\s"'<>=]/.test(value)&&value!=='')return value;
+		if(window.SGMLTagScan&&window.SGMLTagScan.contextAt){
+			try{
+				const ctx=window.SGMLTagScan.contextAt(prefix,prefix.length);
+				if(!ctx||!ctx.inTag||ctx.quote)return value;
+			}catch(_error){return value;}
+		}else return value;
+		if(!value.includes('"'))return '"'+value+'"';
+		if(!value.includes("'"))return "'"+value+"'";
+		return '"'+value.replace(/"/g,'&quot;')+'"';
+	}
+
 	function expandCopyPaste(source,depth,stack){
 		source=String(source||'');
 		if(!/<sgml(?:Copy|Paste)/i.test(source))return source;
@@ -249,7 +265,11 @@
 			if(!copyStore.has(name)){out+=missingPaste(name,'no sgmlCopy with that name');return;}
 			if(stack.includes(name)||depth>=MAX_PASTE_DEPTH){out+=missingPaste(name,'circular paste');return;}
 			const substituted=substituteSGMLHolders(copyStore.get(name),pasteAttrs);
-			out+=expandCopyPaste(substituted,depth+1,stack.concat(name));
+			let expanded=expandCopyPaste(substituted,depth+1,stack.concat(name));
+			// A paste used as an unquoted attribute value (<notebox title=<sgmlPaste
+			// name="t"/>>) must stay ONE value, so multi-word text is quoted.
+			expanded=quoteForAttributeValue(out,expanded);
+			out+=expanded;
 		});
 		return out+source.slice(cursor);
 	}

@@ -1021,12 +1021,14 @@ const Editor = (() => {
     return true;
   }
   function undo() {
+    if (window.SGMLColor && window.SGMLColor.isOpen()) window.SGMLColor.closePicker(false);
     const entry = undoStack[undoStack.length - 1];
     if (!entry || !restoreHistoryEntry(entry, true)) return;
     undoStack.pop();
     redoStack.push(entry);
   }
   function redo() {
+    if (window.SGMLColor && window.SGMLColor.isOpen()) window.SGMLColor.closePicker(false);
     const entry = redoStack[redoStack.length - 1];
     if (!entry || !restoreHistoryEntry(entry, false)) return;
     redoStack.pop();
@@ -1204,6 +1206,187 @@ const Editor = (() => {
     return Math.max(0, upperBound(displayLineStarts, clamp(offset, 0, text.length)) - 1);
   }
 
+  // ---------------------------------------------------------------------------
+  // Color decorators. Every color found in the text (#hex, rgb(), hsl(), ...)
+  // gets a small swatch drawn in a layer above the textarea. The layer is
+  // positioned from line/column geometry, exactly like the suggestion popup, so
+  // the real text and caret never move. Pressing a swatch opens SGMLColor's
+  // picker; every change is written back as one undo step.
+  // ---------------------------------------------------------------------------
+  const colorClip = $("color-deco"), colorLayer = $("color-deco-layer");
+  let colorTokens = [], colorDirty = true, colorKey = "", colorVersion = 0, colorSession = null;
+
+  function visualColumn(text, from, to) {
+    let column = 0;
+    for (let i = from; i < to; i++) column += text.charCodeAt(i) === 9 ? 2 - (column % 2) : 1;
+    return column;
+  }
+  function colorGeometry(text, start) {
+    const line = findDisplayLine(text, start);
+    return { line, column: visualColumn(text, displayLineStarts[line], start) };
+  }
+  function scanColors(text) {
+    colorVersion++;
+    colorTokens = [];
+    if (!window.SGMLColor) return;
+    const isSpace = ch => ch === " " || ch === "\t";
+    const taken = new Set();
+    for (const token of window.SGMLColor.scan(text)) {
+      const line = findDisplayLine(text, token.start);
+      const lineStart = displayLineStarts[line];
+      const startColumn = visualColumn(text, lineStart, token.start);
+      const endColumn = startColumn + visualColumn(text, token.start, token.end);
+      const previous = token.start > lineStart ? text[token.start - 1] : null;
+      const next = text[token.end];
+      // The text cannot move, so the swatch sits in a free character cell next
+      // to the color. Prefer a blank cell, then fall back to covering a symbol.
+      const cells = [];
+      if (previous && isSpace(previous)) cells.push(startColumn - 1);
+      if (next === undefined || next === "\n" || isSpace(next)) cells.push(endColumn);
+      if (previous === null) cells.push(-1);
+      if (previous && !isSpace(previous)) cells.push(startColumn - 1);
+      cells.push(endColumn);
+      // A swatch only sits in a cell that is really blank. Otherwise it becomes
+      // a thin chip in the gap above the color's last character, so no text is
+      // ever covered.
+      const blankCells = cells.filter(c => {
+        if (c === -1) return true;
+        const index = c === endColumn ? token.end : token.start - 1;
+        const ch = text[index];
+        return ch === undefined || ch === "\n" || isSpace(ch);
+      });
+      const cell = blankCells.find(c => !taken.has(line + ":" + c));
+      const slim = cell === undefined;
+      const chosen = slim ? Math.max(0, endColumn - 1) : cell;
+      taken.add(line + ":" + chosen);
+      colorTokens.push({ start: token.start, end: token.end, raw: token.raw, line, cell: chosen, slim, css: window.SGMLColor.toCss(token.color) });
+    }
+  }
+  function renderColorDecorators() {
+    if (!colorLayer) return;
+    if (colorDirty) {
+      scanColors(value());
+      colorDirty = false;
+      colorKey = "";
+    }
+    const top = ta.scrollTop || 0, height = ta.clientHeight || ed.clientHeight || 0;
+    const firstLine = Math.max(0, Math.floor((top - PL) / LH) - 2);
+    const lastLine = Math.ceil((top + height - PL) / LH) + 2;
+    let low = 0, high = colorTokens.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (colorTokens[mid].line < firstLine) low = mid + 1; else high = mid;
+    }
+    let end = low;
+    while (end < colorTokens.length && colorTokens[end].line <= lastLine) end++;
+    const openStart = colorSession ? colorSession.start : -1;
+    const key = colorVersion + ":" + low + ":" + end + ":" + CHAR_W + ":" + openStart;
+    if (key === colorKey) return;
+    colorKey = key;
+    const parts = [];
+    for (let i = low; i < end; i++) {
+      const token = colorTokens[i];
+      parts.push('<button type="button" class="cd-swatch' + (token.slim ? " is-slim" : "") + (token.start === openStart ? " is-open" : "") + '" tabindex="-1" data-i="' + i +
+        '" style="left:' + (PC + token.cell * CHAR_W).toFixed(2) + 'px;top:' + (PL + token.line * LH) + 'px;width:' + CHAR_W.toFixed(2) + 'px;height:' + (token.slim ? 4 : LH) +
+        'px" title="Pick color ' + esc(token.raw) + '" aria-label="Pick color ' + esc(token.raw) + '"><span class="cd-chip" style="--cd:' + token.css + '"></span></button>');
+    }
+    colorLayer.innerHTML = parts.join("");
+  }
+  function colorAnchorRect(session) {
+    const text = value();
+    const geometry = colorGeometry(text, Math.min(session.start, text.length));
+    const box = ed.getBoundingClientRect();
+    const x = box.left + PC + geometry.column * CHAR_W - ta.scrollLeft;
+    const y = box.top + PL + geometry.line * LH - ta.scrollTop;
+    if (y + LH < box.top || y > box.bottom || x > box.right) return null; // scrolled out of view
+    return { left: Math.max(x, box.left + 64), top: y, right: x + session.len * CHAR_W, bottom: y + LH };
+  }
+  // Find the color's real position in the SOURCE text. Display offsets differ
+  // from source offsets whenever a block is folded, so the token is mapped to
+  // source coordinates and verified against the text before anything is written.
+  function locateColorInSource(token) {
+    const raw = token.raw;
+    const guess = displayToSource(token.start, "left");
+    if (sourceText.startsWith(raw, guess)) return guess;
+    let best = -1, from = 0;
+    for (;;) {
+      const at = sourceText.indexOf(raw, from);
+      if (at < 0) break;
+      if (best < 0 || Math.abs(at - guess) < Math.abs(best - guess)) best = at;
+      from = at + 1;
+    }
+    return best;
+  }
+  // Apply is the only moment the document changes: the whole old color is
+  // replaced by the whole new one in a single step (a single undo entry).
+  function applyColorEdit(token, text) {
+    const start = locateColorInSource(token);
+    if (start < 0) {
+      if (typeof showToast === "function") showToast("That color changed in the editor, so nothing was replaced.", "error", 3000);
+      return;
+    }
+    const end = start + token.raw.length;
+    // Unfold first when the color sits inside a collapsed block, then map again.
+    ta.setSelectionRange(sourceToDisplay(start, "left"), sourceToDisplay(end, "right"));
+    revealFoldAtSelection(false);
+    const from = sourceToDisplay(start, "left"), to = sourceToDisplay(end, "right");
+    if (ta.value.slice(from, to) !== token.raw) return;
+    replaceRange(from, to, text);
+  }
+  function openColorPicker(token) {
+    if (!window.SGMLColor) return;
+    if (window.SGMLColor.isOpen() && window.SGMLColor.openKey() === token.start) {
+      window.SGMLColor.closePicker(true);
+      return;
+    }
+    const coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse), (max-width: 640px)").matches);
+    const hadFocus = document.activeElement === ta;
+    const session = { start: token.start };
+    closePop();
+    // On a phone the keyboard would cover the picker, so it is put away first.
+    if (coarse && hadFocus) ta.blur();
+    window.SGMLColor.openPicker({
+      raw: token.raw,
+      key: token.start,
+      getRect: () => colorAnchorRect({ start: token.start, len: token.end - token.start }),
+      onApply: text => applyColorEdit(token, text),
+      onClose: restoreFocus => {
+        if (colorSession === session) colorSession = null;
+        colorKey = "";
+        renderColorDecorators();
+        if (restoreFocus && hadFocus && !coarse) ta.focus({ preventScroll: true });
+      }
+    });
+    // openPicker() refuses colors it cannot parse; only mark the session once it is live.
+    if (window.SGMLColor.isOpen()) {
+      colorSession = session;
+      colorKey = "";
+      renderColorDecorators();
+      if (window.SGMLColor.isSheet()) {
+        // Keep the color's line visible above the bottom sheet.
+        requestAnimationFrame(() => {
+          const top = window.SGMLColor.popupTop();
+          const anchor = colorAnchorRect({ start: token.start, len: token.end - token.start });
+          if (top != null && anchor && anchor.bottom > top - 8) ta.scrollTop += anchor.bottom - top + 16;
+        });
+      }
+    }
+  }
+  if (colorLayer) {
+    // Keep the caret and keyboard where they are when a swatch is pressed.
+    colorLayer.addEventListener("pointerdown", event => { if (event.target.closest(".cd-swatch")) event.preventDefault(); });
+    colorLayer.addEventListener("mousedown", event => { if (event.target.closest(".cd-swatch")) event.preventDefault(); });
+    colorLayer.addEventListener("click", event => {
+      const button = event.target.closest(".cd-swatch");
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const token = colorTokens[Number(button.dataset.i)];
+      if (token) openColorPicker(token);
+    });
+    if (window.ResizeObserver) new ResizeObserver(() => { colorKey = ""; renderColorDecorators(); }).observe(ed);
+  }
+
   function renderGutter() {
     const lines = projectionState.text.split("\n");
     const lineActions = new Map();
@@ -1286,6 +1469,7 @@ const Editor = (() => {
     }
     renderedLineCount = text.split('\n').length;
     highlight.innerHTML = '<span class="mirror-content">' + tokenHtml(text) + '</span>';
+    colorDirty = true;
     syncScroll();
     updatePosition();
   }
@@ -1293,6 +1477,11 @@ const Editor = (() => {
     const left = ta.scrollLeft || 0, top = ta.scrollTop || 0;
     highlight.style.transform = `translate(${-left}px, ${-top}px)`;
     gutter.style.transform = `translateY(${-top}px)`;
+    if (colorLayer) {
+      colorLayer.style.transform = `translate(${-left}px, ${-top}px)`;
+      renderColorDecorators();
+    }
+    if (window.SGMLColor && window.SGMLColor.isOpen()) window.SGMLColor.reposition();
     if (popOpen) positionPopup();
   }
   function updatePosition() {
@@ -1316,7 +1505,7 @@ const Editor = (() => {
     if (suggestTimer) clearTimeout(suggestTimer);
     suggestTimer = setTimeout(() => {
       suggestTimer = 0;
-      if (document.activeElement === ta && !suppressSuggestions) suggest(false);
+      if (document.activeElement === ta && !suppressSuggestions && !colorSession) suggest(false);
     }, 55);
   }
   function refreshView(immediate = false) {
@@ -1329,7 +1518,7 @@ const Editor = (() => {
     } else {
       queueRenderView();
     }
-    if (document.activeElement === ta && !suppressSuggestions) {
+    if (document.activeElement === ta && !suppressSuggestions && !colorSession) {
       if (immediate) suggest(false);
       else queueSuggestions();
     }
@@ -2408,7 +2597,7 @@ const Editor = (() => {
   $("gotoGo").addEventListener("click", commitGoToLine);
   $("gotoClose").addEventListener("click", () => { gotoBar.hidden = true; ta.focus({ preventScroll: true }); });
   gotoInput.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); commitGoToLine(); } if (event.key === "Escape") { event.preventDefault(); gotoBar.hidden = true; ta.focus({ preventScroll: true }); } });
-  window.addEventListener("resize", () => { CHAR_W = measureCharWidth(); syncScroll(); });
+  window.addEventListener("resize", () => { CHAR_W = measureCharWidth(); colorKey = ""; syncScroll(); });
   if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { if (popOpen) positionPopup(); });
 
   // Initialize the source mirror before the first document is loaded.
@@ -2423,6 +2612,7 @@ const Editor = (() => {
     getValue: () => sourceText,
     setValue(text) {
       closePop();
+      if (window.SGMLColor) window.SGMLColor.closePicker(false);
       sourceText = normalize(text);
       rebuildLineIndex(sourceText);
       const candidates = collectFoldCandidates(sourceText);
@@ -2460,6 +2650,7 @@ const Editor = (() => {
       persistFoldState();
       historyBaseline = captureHistoryState();
     },
+    closeColorPicker() { if (window.SGMLColor) window.SGMLColor.closePicker(false); },
     undo,
     redo
   };

@@ -3657,7 +3657,7 @@ table{max-width:none}
 		}
 
 
-		function prepareSGMLRender(sgmlContent,{resetState=false}={}){
+		function* prepareSGMLRenderSteps(sgmlContent,{resetState=false}={}){
             // <sgmlCopy>/<sgmlPaste> and <terminalCode>/<terminalOutput> bodies are
             // opaque, so they are handled before <js> runs (see sgml-extensions.js).
             // <js> source is then fully removed before every document parser runs.
@@ -3666,6 +3666,8 @@ table{max-width:none}
             sgmlContent=typeof preprocessSGMLExtensions==='function'
                 ?preprocessSGMLExtensions(String(sgmlContent||''),expandJSBlocks)
                 :expandJSBlocks(String(sgmlContent||''));
+
+            yield 'Reading your document…';
 
             // Literal tokens are only needed while the current source is being
             // parsed. Already-rendered DOM contains their restored values.
@@ -3709,34 +3711,61 @@ table{max-width:none}
                 );
             }
 
+            yield 'Sorting the pieces…';
+
             const safeSGML=stripUnsafeSGML(sourceWithICB);
+            yield 'Building the pages…';
             let renderedDoc=renderTopLevelWithComponents(safeSGML);
             renderedDoc=renderICBPlaceholders(renderedDoc,window.__sgmlICBBlocks);
             return renderedDoc;
         }
 
-        function initializeSGMLTarget(target){
-            if(!target)return;
+		// Same work as before, but written as steps so the loading screen can
+		// repaint between them. prepareSGMLRender() runs every step at once.
+		function prepareSGMLRender(sgmlContent,options){
+			const steps=prepareSGMLRenderSteps(sgmlContent,options);
+			let next=steps.next();
+			while(!next.done)next=steps.next();
+			return next.value;
+		}
+
+        // Component setup, one small step at a time (see renderSGML for why).
+        function* initializeSGMLTargetSteps(target){
+            if(!target)return null;
 
             // These initializers are safe to call after fragment insertion:
             // component listeners use data-bound guards and ICB slots replace
             // themselves once initialized.
             setupArrowConnections(target);
+            yield 'Connecting the arrows…';
             setupICB();
+            yield 'Preparing embedded blocks…';
             setupVisualComponents();
+            yield 'Drawing diagrams…';
             if(typeof setupTerminals==='function')setupTerminals(target);
             if(typeof setupProcedures==='function')setupProcedures(target);
+            yield 'Warming up the terminals…';
             setupInfoPanels();
             setupConnectComponents();
+            yield 'Linking the notes…';
             setupQuestionaires(target);
             setupDictionaryLinks(target);
+            yield 'Getting the questions ready…';
             if(typeof setupBookmarks==='function')setupBookmarks();
 
             if(window.MathJax&&window.MathJax.typesetPromise){
-                window.MathJax.typesetPromise([target]).catch(error=>{
+                return window.MathJax.typesetPromise([target]).catch(error=>{
                     console.error('LaTeX rendering failed:',error);
                 });
             }
+            return null;
+        }
+
+        function initializeSGMLTarget(target){
+            const steps=initializeSGMLTargetSteps(target);
+            let next=steps.next();
+            while(!next.done)next=steps.next();
+            return next.value;
         }
 
         // Render SGML into one element without replacing the rest of the
@@ -3787,7 +3816,7 @@ table{max-width:none}
         // Expose a stable API for event handlers and other runtime scripts.
         window.renderSGMLInto=renderSGMLInto;
 
-		function renderSGML(sgmlContent){
+		function renderSGMLSync(sgmlContent){
             const output=document.getElementById('sgml-output');
             if(!output)return;
 
@@ -3797,6 +3826,80 @@ table{max-width:none}
             }
             output.innerHTML=renderedDoc;
             initializeSGMLTarget(output);
+		}
+		window.renderSGMLSync=renderSGMLSync;
+
+		// Renders the document behind a loading screen that is drawn inside the
+		// viewer. Rendering is one long synchronous job, so it is cut into stages
+		// with a repaint between them; that is what lets the screen and its
+		// progress bar actually show. A newer call replaces an unfinished one.
+		let renderRunId=0;
+		function nextPaint(){
+			return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+		}
+		async function renderSGML(sgmlContent){
+			const output=document.getElementById('sgml-output');
+			if(!output)return;
+			const loader=window.SGMLLoader;
+			if(!loader){renderSGMLSync(sgmlContent);return;}
+			const run=++renderRunId;
+			loader.show(output);
+			try{
+				await nextPaint();
+				if(run!==renderRunId)return;
+
+				// Stage 1 (0-60 %): read and build the document in small pieces.
+				const prepare=prepareSGMLRenderSteps(sgmlContent,{resetState:true});
+				let pct=4;
+				let step=prepare.next();
+				while(!step.done){
+					loader.set(pct,step.value);
+					pct+=16;
+					await nextPaint();
+					if(run!==renderRunId)return;
+					step=prepare.next();
+				}
+				const renderedDoc=step.value;
+
+				// Stage 2 (60-70 %): put the finished page in place.
+				loader.set(62,'Putting everything in place…');
+				await nextPaint();
+				if(run!==renderRunId)return;
+				if(window.MathJax&&window.MathJax.typesetClear){
+					window.MathJax.typesetClear([output]);
+				}
+				output.innerHTML=renderedDoc;
+				loader.attach(output);
+
+				// Stage 3 (70-95 %): start the interactive parts one by one.
+				const setup=initializeSGMLTargetSteps(output);
+				let mathDone=null;
+				pct=70;
+				step=setup.next();
+				while(!step.done){
+					loader.attach(output);
+					loader.set(pct,step.value);
+					pct+=4;
+					await nextPaint();
+					if(run!==renderRunId)return;
+					step=setup.next();
+				}
+				mathDone=step.value;
+				loader.attach(output);
+
+				// Stage 4: wait for math typesetting so the page is not still
+				// freezing after the loading screen has gone.
+				if(mathDone&&typeof mathDone.then==='function'){
+					loader.set(95,'Typesetting the math…');
+					await Promise.race([mathDone,new Promise(resolve=>setTimeout(resolve,6000))]);
+					if(run!==renderRunId)return;
+				}
+				loader.set(98,'Almost there…');
+			}catch(error){
+				if(run===renderRunId)loader.hide();
+				throw error;
+			}
+			if(run===renderRunId)await loader.finish();
 		}
 
 		function checkChoicesAnswer(qId){

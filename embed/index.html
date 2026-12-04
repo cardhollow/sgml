@@ -12,20 +12,44 @@
 <body>
 <noscript>This page needs JavaScript to open the SGML viewer.</noscript>
 <script>
-	// Full-page iframe around the viewer. The query string is forwarded to the
-	// viewer exactly as written (no decoding or re-encoding), so every
-	// ?load= / ?query= / ?Queries= / ?gdrive= / ?new= / ?noSave= works as it
-	// does on the main page. "embed" is added so the viewer hides its toolbar
-	// and editor; the viewer then also defaults to noSave (use &noSave=false
-	// to allow saving).
+	// Full-page iframe around the viewer, without its header (New / Load / Edit
+	// Code ...), editor or install banner. The query string is forwarded to the
+	// viewer exactly as written, so every ?load= / ?query= / ?Queries= /
+	// ?gdrive= / ?new= / ?noSave= works as on the main page. "embed=1" is added;
+	// embed mode also defaults to noSave (use &noSave=false to allow saving).
 	(function(){
-		var viewer=new URL('../index.html',location.href);
+		var HIDE='.sgml-toolbar,#editor-drawer,#sgml-current-name,#pwa-install-banner';
+
+		// Works with or without a trailing slash and under any sub-folder.
+		var viewerPath;
+		var m=location.pathname.match(/^(.*\/)embed(?:\/index\.html)?\/?$/i);
+		viewerPath=m?m[1]+'index.html':new URL('../index.html',location.href).pathname;
+
 		var query=location.search.replace(/^\?/,'');
 		if(!/(?:^|&)embed(?:=|&|$)/i.test(query))query=query?query+'&embed=1':'embed=1';
+
 		var frame=document.createElement('iframe');
 		frame.title='SGML Viewer';
 		frame.setAttribute('allow','clipboard-write; fullscreen');
-		frame.src=viewer.pathname+'?'+query+location.hash;
+
+		// Same-origin safety net: even if the viewer's own files are stale in a
+		// cache, force the header and editor hidden once the frame has loaded.
+		function forceHeaderHidden(){
+			try{
+				var doc=frame.contentDocument;
+				if(!doc||!doc.head)return;
+				doc.documentElement.classList.add('sgml-embed');
+				if(!doc.getElementById('sgml-embed-forced-style')){
+					var st=doc.createElement('style');
+					st.id='sgml-embed-forced-style';
+					st.textContent=HIDE+'{display:none!important}';
+					doc.head.appendChild(st);
+				}
+			}catch(e){}
+		}
+		frame.addEventListener('load',forceHeaderHidden);
+
+		frame.src=viewerPath+'?'+query+location.hash;
 		document.body.appendChild(frame);
 	})();
 </script>

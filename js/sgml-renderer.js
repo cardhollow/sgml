@@ -2816,14 +2816,21 @@ table{max-width:none}
 			const extracted=extractQuestionaireQuestions(component.content||'',id,hasCheckerToggle);
 			// randorder: show the questions in a new random order on every render/load.
 			// Question ids and answer data are unaffected, so checking and progress still work.
-			if(readSGMLBooleanAttribute(component.open,'randorder')){
+			const randomOrder=readSGMLBooleanAttribute(component.open,'randorder');
+			if(randomOrder){
 				const list=extracted.questions;
 				for(let i=list.length-1;i>0;i--){
 					const j=Math.floor(Math.random()*(i+1));
 					[list[i],list[j]]=[list[j],list[i]];
 				}
 			}
-			const questionHTML=extracted.questions.map(buildQuestionUI).join('');
+			const questionHTML=extracted.questions.map((question,index)=>{
+				if(!randomOrder)return buildQuestionUI(question);
+				// Typed numbers ("1.", "Q2)") would move with the shuffled question, so drop
+				// them and show the position the question now has instead.
+				question.questionRaw=String(question.questionRaw||'').replace(/^(\s*)(?:Q(?:uestion)?\s*)?\d+\s*[.):]\s*/i,'$1');
+				return buildQuestionUI(question).replace('<div class="sgml-qtitle">',`<div class="sgml-qtitle"><span class="sgml-qnum">${index+1}.</span> `);
+			}).join('');
 			const attrs=readSGMLAttribute(component.open,'requiredCompletion');
 			let requiredCompletion=extracted.questions.length;
 			if(attrs.present){

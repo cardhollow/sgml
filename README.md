@@ -12,6 +12,7 @@ A browser-based viewer and editor for Study Guide Markup Language (SGML) documen
 
 ## v13.9 changes
 
+- **`randorder` for `<questionaires>`.** Add the attribute (`<questionaires randorder>`) to show the questions in a new random order on every load. Answers, checking and progress are unaffected; `randorder:false` disables it. Code: `buildQuestionairesHTML` (`js/sgml-renderer.js`).
 - **`checkertoggle` for `<questionaires>`.** Add the attribute to a `<questionaires>` tag and the group gets a **Checker per question** switch above its progress bar.
   - **Off (default):** exactly the current behavior, one shared **Check Answers** button for the group (still gated by `requiredCompletion`).
   - **On:** every `<question>` in the group gets its own Check button, like a `<question>` outside `<questionaires>`, and the shared button is hidden.

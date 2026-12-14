@@ -2814,6 +2814,15 @@ table{max-width:none}
 			// `checkertoggle:on` (or true/yes/1) starts with every question's own Checker.
 			const checkerStartsOn=hasCheckerToggle&&/^(?:on|true|yes|1)$/i.test(String(toggleAttr.value).trim());
 			const extracted=extractQuestionaireQuestions(component.content||'',id,hasCheckerToggle);
+			// randorder: show the questions in a new random order on every render/load.
+			// Question ids and answer data are unaffected, so checking and progress still work.
+			if(readSGMLBooleanAttribute(component.open,'randorder')){
+				const list=extracted.questions;
+				for(let i=list.length-1;i>0;i--){
+					const j=Math.floor(Math.random()*(i+1));
+					[list[i],list[j]]=[list[j],list[i]];
+				}
+			}
 			const questionHTML=extracted.questions.map(buildQuestionUI).join('');
 			const attrs=readSGMLAttribute(component.open,'requiredCompletion');
 			let requiredCompletion=extracted.questions.length;

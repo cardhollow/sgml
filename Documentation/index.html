@@ -288,6 +288,11 @@ A comma-containing value: `Washington, D.C.`</pre>
   </div>
   <p>Unless <code>checkertoggle</code> is switched on (see below), each question is checked by the single button at the bottom of its parent <code>&lt;questionaires&gt;</code> block. The progress display counts questions that have an answer entered or selected; it does not indicate whether those answers are correct. <code>requiredCompletion</code> defaults to the total number of questions, so the shared check button becomes available after every question has been answered. You can set a numeric threshold, such as <code>requiredCompletion:2</code>, to allow checking after any two questions have been answered, or set <code>requiredCompletion:false</code> to remove that minimum.</p>
   <h4>Checker toggle — <code>checkertoggle</code></h4>
+  <p>Add <code>randorder</code> to the <code>&lt;questionaires&gt;</code> tag to shuffle the questions into a new random order every time the document loads. Answers, checking and progress are unaffected. <code>randorder:false</code> turns it off.</p>
+  <pre>&lt;questionaires randorder requiredCompletion&gt;
+  ...
+&lt;/questionaires&gt;</pre>
+
   <p>Add <code>checkertoggle</code> to the <code>&lt;questionaires&gt;</code> tag to show a <strong>Checker per question</strong> switch above the progress bar.</p>
   <pre>&lt;questionaires requiredCompletion checkertoggle&gt;
   ...

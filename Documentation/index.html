@@ -30,7 +30,7 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}code{f
 </head>
 <body>
 <header>
-  <div class="eyebrow">SGML Viewer · Reference guide</div>
+  <div class="eyebrow">SGML Viewer (Works on offline) · Reference guide</div>
   <h1>Study Guide Markup Language</h1>
   <p>A practical guide to writing SGML documents, building interactive questionnaires, and using the viewer's formatting, tree, timeline, and editor features.</p>
   <a class="back" href="../index.html">← Back to SGML Viewer</a>
@@ -72,7 +72,7 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}code{f
     <li>Select <strong>New SGML</strong> to create a document or <strong>Load SGML</strong> to open one saved in this browser.</li>
     <li>Select <strong>Edit Code</strong>, then write or paste your SGML. You can upload <code>.sgml</code>, <code>.txt</code>, <code>.md</code>, <code>.docx</code>, or <code>.pdf</code> files with <strong>Upload File</strong>.</li>
     <li>Select <strong>Render SGML</strong> to display the document. Editing is saved locally as you work.</li>
-    <li>Use <strong>Check All Answers</strong> for the document, or use the shared <strong>Check Answers</strong> button inside a grouped <code>&lt;questionaires&gt;</code> section.</li>
+    <li>Use <strong>Check All Answers</strong> for the document, or use the shared <strong>Check Answers</strong> button inside a grouped <code>&lt;questionaires&gt;</code> section (add <code>checkertoggle</code> to let readers switch to a Check button on every question).</li>
     <li>Select <strong>Download SGML</strong> to save the source to a file.</li>
   </ol>
   <h3>A first document</h3>
@@ -286,7 +286,23 @@ A comma-containing value: `Washington, D.C.`</pre>
     <div><code>&lt;opt&gt;...&lt;/opt&gt;</code></div><div>Defines one choice or one item, equivalent to an entry in the square-bracket section <code>[...]</code>. Repeat it for multiple entries.</div>
     <div><code>&lt;ans&gt;...&lt;/ans&gt;</code></div><div>Contains the accepted answer or answers and optional answer properties, equivalent to the brace section <code>{...}</code>.</div>
   </div>
-  <p>Each question is checked by the single button at the bottom of its parent <code>&lt;questionaires&gt;</code> block. The progress display counts questions that have an answer entered or selected; it does not indicate whether those answers are correct. <code>requiredCompletion</code> defaults to the total number of questions, so the shared check button becomes available after every question has been answered. You can set a numeric threshold, such as <code>requiredCompletion:2</code>, to allow checking after any two questions have been answered, or set <code>requiredCompletion:false</code> to remove that minimum.</p>
+  <p>Unless <code>checkertoggle</code> is switched on (see below), each question is checked by the single button at the bottom of its parent <code>&lt;questionaires&gt;</code> block. The progress display counts questions that have an answer entered or selected; it does not indicate whether those answers are correct. <code>requiredCompletion</code> defaults to the total number of questions, so the shared check button becomes available after every question has been answered. You can set a numeric threshold, such as <code>requiredCompletion:2</code>, to allow checking after any two questions have been answered, or set <code>requiredCompletion:false</code> to remove that minimum.</p>
+  <h4>Checker toggle — <code>checkertoggle</code></h4>
+  <p>Add <code>checkertoggle</code> to the <code>&lt;questionaires&gt;</code> tag to show a <strong>Checker per question</strong> switch above the progress bar.</p>
+  <pre>&lt;questionaires requiredCompletion checkertoggle&gt;
+  ...
+&lt;/questionaires&gt;
+
+&lt;questionaires checkertoggle:on&gt;
+  ...
+&lt;/questionaires&gt;</pre>
+  <ul>
+    <li><strong>Off</strong> (the default for a bare <code>checkertoggle</code>): one shared <strong>Check Answers</strong> button checks the whole group, as described above.</li>
+    <li><strong>On</strong>: every question gets its own Check button, the same as a <code>&lt;question&gt;</code> used outside <code>&lt;questionaires&gt;</code>, and the shared button is hidden.</li>
+    <li>Turning the switch on or off never changes or clears what you answered; typed text, selected options, item order and feedback already shown are kept.</li>
+    <li><code>checkertoggle:on</code> (or <code>true</code>, <code>yes</code>, <code>1</code>) starts with the switch on. Without the attribute, a group has no switch and keeps the single shared button.</li>
+    <li>The progress bar, <code>requiredCompletion</code> and <strong>Check All Answers</strong> work in both modes. <code>requiredCompletion</code> only gates the shared button.</li>
+  </ul>
   <p>For an ordering enumeration, use <code>mode:"order"</code> on the <code>&lt;question&gt;</code> tag, add one <code>&lt;opt&gt;</code> for each displayed item, and list the correct sequence in <code>&lt;ans&gt;</code>.</p>
   <pre>&lt;question type:"Enumeration" mode:"order"&gt;
   &lt;q&gt;Arrange these numbers from smallest to largest.&lt;/q&gt;
@@ -869,7 +885,7 @@ $$</pre>
     <tr><td><code>$...$</code> / <code>$$...$$</code></td><td>Inline / display math.</td></tr>
   </tbody></table>
 </section>
-<footer style="padding:18px 0;color:#69717c;font-size:12px">SGML Viewer v11 Documentation · Stored alongside the viewer and included in the offline app-shell cache.</footer>
+<footer style="padding:18px 0;color:#69717c;font-size:12px">SGML Viewer Documentation · Stored alongside the viewer and included in the offline app-shell cache.</footer>
 </main>
 
 <script>

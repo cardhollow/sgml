@@ -2572,8 +2572,10 @@ table{max-width:none}
 		}
 
 		function buildQuestionControls(q,label){
+			// Inside <questionaires checkertoggle> each question keeps its own Check
+			// button in the markup; CSS shows it only while the toggle is on.
 			const button=q.suppressIndividualCheck
-				?''
+				?(q.checkerToggle?`<button type="button" class="sgml-individual-check" onclick="${q.checkFunction}('${q.id}')">${label}</button>`:'')
 				:`<button type="button" onclick="${q.checkFunction}('${q.id}')">${label}</button>`;
 			return `<div class="sgml-controls">${button}<span class="sgml-feedback" id="fb_${q.id}"></span></div>`;
 		}
@@ -2774,7 +2776,7 @@ table{max-width:none}
 			};
 		}
 
-		function extractQuestionaireQuestions(source,questionaireId){
+		function extractQuestionaireQuestions(source,questionaireId,checkerToggle){
 			const questions=[];
 			const errors=[];
 			let cursor=0;
@@ -2785,7 +2787,7 @@ table{max-width:none}
 				if(!matched){errors.push('An opening <question> has no closing </question>.');break;}
 				const parsed=parseQuestionaireQuestion({open:found.open,content:matched.content},questionaireId);
 				if(parsed.error)errors.push(parsed.error);
-				else questions.push(parsed);
+				else{parsed.checkerToggle=!!checkerToggle;questions.push(parsed);}
 				cursor=matched.end;
 			}
 			return{questions,errors};
@@ -2806,7 +2808,12 @@ table{max-width:none}
 
 		function buildQuestionairesHTML(component){
 			const id=`sgml-questionaires-${questionaireCounter++}`;
-			const extracted=extractQuestionaireQuestions(component.content||'',id);
+			const toggleAttr=readSGMLAttribute(component.open,'checkertoggle');
+			const hasCheckerToggle=toggleAttr.present;
+			// Bare `checkertoggle` starts OFF (one shared Check Answers button, as before).
+			// `checkertoggle:on` (or true/yes/1) starts with every question's own Checker.
+			const checkerStartsOn=hasCheckerToggle&&/^(?:on|true|yes|1)$/i.test(String(toggleAttr.value).trim());
+			const extracted=extractQuestionaireQuestions(component.content||'',id,hasCheckerToggle);
 			const questionHTML=extracted.questions.map(buildQuestionUI).join('');
 			const attrs=readSGMLAttribute(component.open,'requiredCompletion');
 			let requiredCompletion=extracted.questions.length;
@@ -2818,7 +2825,8 @@ table{max-width:none}
 			const questionIds=extracted.questions.map(question=>question.id).join(',');
 			const errorsHTML=extracted.errors.map(error=>`<div class="sgml-questionaires-error">${escapeHTMLText(error)}</div>`).join('');
 			return `
-				<section class="sgml-questionaires" id="${id}" data-question-ids="${questionIds}" data-total="${extracted.questions.length}" data-required-completion="${requiredCompletion}">
+				<section class="sgml-questionaires${hasCheckerToggle?' sgml-has-checker-toggle':''}${checkerStartsOn?' sgml-checker-individual':''}" id="${id}" data-question-ids="${questionIds}" data-total="${extracted.questions.length}" data-required-completion="${requiredCompletion}">
+					${hasCheckerToggle?`<label class="sgml-checker-toggle" title="On: every question has its own Checker. Off: one Check Answers button for the whole group."><input type="checkbox" class="sgml-checker-toggle-input" onchange="toggleQuestionaireChecker('${id}',this.checked)"${checkerStartsOn?' checked':''}><span class="sgml-checker-toggle-track" aria-hidden="true"><span class="sgml-checker-toggle-knob"></span></span><span class="sgml-checker-toggle-text">Checker per question</span></label>`:''}
 					<div class="sgml-questionaires-progress">
 						<div class="sgml-questionaires-progress-track" role="progressbar" aria-label="Questionnaire progress" aria-valuemin="0" aria-valuemax="${extracted.questions.length}" aria-valuenow="0"><div class="sgml-questionaires-progress-fill"></div></div>
 						<span class="sgml-questionaires-progress-label">0 / ${extracted.questions.length} · 0%</span>
@@ -4181,6 +4189,19 @@ table{max-width:none}
 				group.addEventListener('change',refresh);
 				refresh();
 			});
+		}
+
+		// Switches between one shared Check Answers button (off) and a Checker on
+		// every question (on). Only a class changes, so entered answers, selected
+		// options, order and any feedback already shown are kept as they are.
+		function toggleQuestionaireChecker(questionaireId,on){
+			const group=document.getElementById(questionaireId);
+			if(!group)return;
+			group.classList.toggle('sgml-checker-individual',!!on);
+			const input=group.querySelector('.sgml-checker-toggle-input');
+			if(input&&input.checked!==!!on)input.checked=!!on;
+			const parentFeedback=group.querySelector('.sgml-questionaires-feedback');
+			if(parentFeedback&&on){parentFeedback.textContent='';parentFeedback.className='sgml-questionaires-feedback';}
 		}
 
 		function checkQuestionaireAnswers(questionaireId){

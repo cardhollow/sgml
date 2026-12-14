@@ -117,6 +117,8 @@
 		.sgml-questionaires-feedback.incorrect,.sgml-questionaires-error{color:var(--incorrect-color)}
 		.sgml-questionaires-error{font-size:13px;padding:6px 0}
 		.sgml-questionaires-empty{font-size:14px;color:#666}
+		.sgml-qnum{font-weight:600;margin-right:.25em}
+		.sgml-qnum + p{display:inline;margin:0}
 		/* v13.9: <questionaires checkertoggle> */
 		.sgml-questionaires .sgml-individual-check{display:none}
 		.sgml-questionaires.sgml-checker-individual .sgml-individual-check{display:inline-block}

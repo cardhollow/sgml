@@ -1,5 +1,5 @@
 {
-  "name": "SGML Viewer",
+  "name": "SGML Viewer (Works on offline)",
   "short_name": "SGML",
   "id": "./",
   "start_url": "./",

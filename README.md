@@ -1,4 +1,4 @@
-# SGML Viewer — Version 13.7
+# SGML Viewer — Version 13.9
 
 A browser-based viewer and editor for Study Guide Markup Language (SGML) documents. The app is organized into a separate HTML entry point, stylesheet, and small groups of JavaScript files.
 
@@ -9,6 +9,17 @@ A browser-based viewer and editor for Study Guide Markup Language (SGML) documen
 - Open the viewer once while online before expecting it to work offline for the first time. A browser cannot cache resources that it has never downloaded.
 - Resource updates use a shared cache and migrate the previous viewer cache before replacing old entries. A resource that cannot be downloaded does not erase its previously cached copy.
 - Offline fallback covers the viewer and its same-origin resources. Importing a new remote SGML URL or a Google Drive file still requires a network connection, unless the content was already imported and saved in this browser.
+
+## v13.9 changes
+
+- **`checkertoggle` for `<questionaires>`.** Add the attribute to a `<questionaires>` tag and the group gets a **Checker per question** switch above its progress bar.
+  - **Off (default):** exactly the current behavior, one shared **Check Answers** button for the group (still gated by `requiredCompletion`).
+  - **On:** every `<question>` in the group gets its own Check button, like a `<question>` outside `<questionaires>`, and the shared button is hidden.
+  - Switching never clears anything: typed answers, selected options, ordering and feedback already shown stay as they are, because only a CSS class changes.
+  - `<questionaires checkertoggle>` starts off. `<questionaires checkertoggle:on>` (also `true`, `yes`, `1`) starts on. Groups without the attribute are unchanged and show no switch.
+  - The progress bar, `requiredCompletion` and **Check All Answers** work in both modes.
+  - Code: `buildQuestionairesHTML`, `buildQuestionControls`, `toggleQuestionaireChecker` (`js/sgml-renderer.js`); styles in `style.css`; attribute and value suggestions in `js/editor-language.js`.
+- The page title is now "SGML Viewer (Works on offline)" (also the installed app name and the documentation header), with no version number in it. The service-worker cache moved to `v54` so the update reaches installed copies.
 
 ## v13.8 changes
 
@@ -189,7 +200,10 @@ Apple Falls
 `<questionaires>` groups multiple `<question>` elements under one progress bar
 and one shared **Check Answers** button. The default `requiredCompletion`
 threshold is every question in the group. A numeric value sets a smaller
-minimum, while `requiredCompletion:false` removes the minimum. Each question
+minimum, while `requiredCompletion:false` removes the minimum. Add `checkertoggle` to show a
+switch that gives every question its own Check button (on) or returns to the
+single shared button (off) without losing any answers; `checkertoggle:on`
+starts with the switch on. Each question
 uses `type:"Choices"`, `type:"Fillin"`, or `type:"Enumeration"`; its `<q>`
 contains the prompt, each `<opt>` defines one list entry, and `<ans>` contains
 the accepted answer(s) and optional answer properties.
